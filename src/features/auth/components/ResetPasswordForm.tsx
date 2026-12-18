@@ -1,0 +1,198 @@
+"use client";
+
+import { SyncOutlined } from "@ant-design/icons";
+import { useForm } from "@tanstack/react-form";
+import { Alert, App, Button, Flex, Input } from "antd";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { parseApiError } from "@/lib/api/client";
+import { orbitflowRadius, orbitflowSpacing } from "@/theme/tokens";
+import {
+  clearResetPasswordEmail,
+  getResetPasswordEmail,
+  persistResetPasswordEmail,
+} from "../api/auth.api";
+import { useResetPasswordMutation } from "../hooks/use-auth";
+import {
+  type ResetPasswordFormValues,
+  resetPasswordSchema,
+} from "../schemas/auth.schema";
+import { AuthCardLayout } from "./AuthCardLayout";
+import { AuthFormField } from "./AuthFormField";
+import { PasswordStrengthMeter } from "./PasswordStrengthMeter";
+
+interface ResetPasswordFormProps {
+  email?: string;
+}
+
+export function ResetPasswordForm({ email }: ResetPasswordFormProps) {
+  const router = useRouter();
+  const { message } = App.useApp();
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [resolvedEmail, setResolvedEmail] = useState<string | undefined>(email);
+  const resetPasswordMutation = useResetPasswordMutation();
+
+  useEffect(() => {
+    if (email) {
+      persistResetPasswordEmail(email);
+      setResolvedEmail(email);
+      return;
+    }
+
+    const storedEmail = getResetPasswordEmail();
+    if (storedEmail) {
+      setResolvedEmail(storedEmail);
+    }
+  }, [email]);
+
+  const defaultValues: ResetPasswordFormValues = {
+    password: "",
+    confirmPassword: "",
+  };
+
+  const form = useForm({
+    defaultValues,
+    validators: {
+      onSubmit: resetPasswordSchema,
+    },
+    onSubmit: async ({ value }) => {
+      if (!resolvedEmail) {
+        setServerError(
+          "Reset session expired or email is missing. Please restart from Forgot Password.",
+        );
+        return;
+      }
+
+      setServerError(null);
+      try {
+        await resetPasswordMutation.mutateAsync({
+          email: resolvedEmail,
+          password: value.password,
+          confirmPassword: value.confirmPassword,
+        });
+        clearResetPasswordEmail();
+        message.success("Password reset successfully. Please sign in.");
+        router.push("/login");
+      } catch (error) {
+        setServerError(parseApiError(error).message);
+      }
+    },
+  });
+
+  return (
+    <AuthCardLayout
+      title="Set a new password"
+      subtitle="Must be at least 8 characters long."
+      icon={<SyncOutlined />}
+      iconVariant="tinted"
+      showBackToLogin
+    >
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          void form.handleSubmit();
+        }}
+        noValidate
+      >
+        <Flex vertical gap={orbitflowSpacing.gutterMd}>
+          {!resolvedEmail && (
+            <Alert
+              type="warning"
+              showIcon
+              title="Email session not found. Please verify your OTP from Forgot Password first."
+            />
+          )}
+
+          {serverError && (
+            <Alert
+              type="error"
+              showIcon
+              title={serverError}
+              closable
+              onClose={() => setServerError(null)}
+            />
+          )}
+
+          <form.Field name="password">
+            {(field) => (
+              <AuthFormField
+                label="New Password"
+                htmlFor={field.name}
+                errors={field.state.meta.errors}
+                extra={<PasswordStrengthMeter password={field.state.value} />}
+              >
+                <Input.Password
+                  id={field.name}
+                  size="large"
+                  autoComplete="new-password"
+                  placeholder="Enter new password"
+                  value={field.state.value}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  onBlur={field.handleBlur}
+                  status={
+                    field.state.meta.errors.length > 0 ? "error" : undefined
+                  }
+                />
+              </AuthFormField>
+            )}
+          </form.Field>
+
+          <form.Field
+            name="confirmPassword"
+            validators={{
+              onChangeListenTo: ["password"],
+              onChange: ({ value, fieldApi }) => {
+                if (!value) return undefined;
+                return value !== fieldApi.form.getFieldValue("password")
+                  ? "Passwords do not match"
+                  : undefined;
+              },
+            }}
+          >
+            {(field) => (
+              <AuthFormField
+                label="Confirm New Password"
+                htmlFor={field.name}
+                errors={field.state.meta.errors}
+              >
+                <Input.Password
+                  id={field.name}
+                  size="large"
+                  autoComplete="new-password"
+                  placeholder="Re-enter new password"
+                  value={field.state.value}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  onBlur={field.handleBlur}
+                  status={
+                    field.state.meta.errors.length > 0 ? "error" : undefined
+                  }
+                />
+              </AuthFormField>
+            )}
+          </form.Field>
+
+          <form.Subscribe selector={(state) => [state.isSubmitting] as const}>
+            {([isSubmitting]) => (
+              <Button
+                type="primary"
+                htmlType="submit"
+                size="large"
+                block
+                loading={isSubmitting || resetPasswordMutation.isPending}
+                style={{
+                  height: 40,
+                  marginTop: orbitflowSpacing.gutterXs,
+                  fontWeight: 500,
+                  borderRadius: orbitflowRadius.sm,
+                }}
+              >
+                Reset Password
+              </Button>
+            )}
+          </form.Subscribe>
+        </Flex>
+      </form>
+    </AuthCardLayout>
+  );
+}

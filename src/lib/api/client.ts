@@ -72,13 +72,15 @@ export function parseApiError(error: unknown): ApiClientError {
   return new ApiClientError("An unexpected error occurred", 500);
 }
 
+const COOKIE_REFRESH_SENTINEL = "__cookie_refreshed__";
+
 async function refreshAccessToken(): Promise<string | null> {
   if (refreshPromise) {
     return refreshPromise;
   }
 
   refreshPromise = ofetch<ApiResponse<{ accessToken?: string }>>(
-    "/auth/refresh",
+    "/auth/refresh-token",
     {
       baseURL: API_BASE_URL,
       method: "POST",
@@ -88,7 +90,7 @@ async function refreshAccessToken(): Promise<string | null> {
     .then((res) => {
       const nextToken = res.data?.accessToken ?? null;
       authHandlers.setAccessToken(nextToken);
-      return nextToken;
+      return nextToken ?? (res.success ? COOKIE_REFRESH_SENTINEL : null);
     })
     .catch(() => {
       authHandlers.setAccessToken(null);
@@ -134,13 +136,15 @@ export async function apiClient<T>(
       (error as FetchError & { response?: FetchResponse<unknown> }).response
         ?.status === 401;
 
-    const isRefreshRequest = request.includes("/auth/refresh");
+    const isRefreshRequest = request.includes("/auth/refresh-token");
 
     if (isUnauthorized && !isRefreshRequest) {
       const refreshedToken = await refreshAccessToken();
       if (refreshedToken) {
         const retryHeaders = new Headers(options?.headers);
-        retryHeaders.set("Authorization", `Bearer ${refreshedToken}`);
+        if (refreshedToken !== COOKIE_REFRESH_SENTINEL) {
+          retryHeaders.set("Authorization", `Bearer ${refreshedToken}`);
+        }
         return rawClient<T>(request, {
           ...options,
           headers: retryHeaders,

@@ -6,19 +6,20 @@ This file is the **single source of truth** for all engineers and AI coding agen
 
 ## 1. Tech Stack & Non-Negotiable Rules
 
-| Layer | Approved Tooling | Forbidden Alternatives |
-| --- | --- | --- |
-| Framework | **Next.js (App Router, `src/`)**, React 19, TypeScript | Pages Router, JavaScript files |
-| Package Manager | **`pnpm`** | `npm`, `yarn`, `bun` |
-| UI Library | **Ant Design (`antd` + `@ant-design/nextjs-registry` + `@ant-design/icons`)** | Tailwind CSS, MUI, Chakra, shadcn/ui |
-| Design Tokens | **Stitch-synced tokens** in `src/theme/tokens.ts` & `src/theme/antd-theme.ts` | Hardcoded arbitrary hex colors |
-| Server State | **TanStack Query (`@tanstack/react-query`)** | Redux, SWR, manual `useEffect` fetching |
-| Forms & Validation | **TanStack Form (`@tanstack/react-form`) + `zod`** | `react-hook-form`, Formik, Yup |
-| HTTP Client | **`ofetch`** via `src/lib/api/client.ts` | `axios`, raw unconfigured `fetch` |
-| Linter & Formatter | **Biome (`biome.json`)** | ESLint, Prettier |
-| Build Target | `output: "standalone"` in `next.config.ts` | — |
+| Layer              | Approved Tooling                                                              | Forbidden Alternatives                  |
+| ------------------ | ----------------------------------------------------------------------------- | --------------------------------------- |
+| Framework          | **Next.js (App Router, `src/`)**, React 19, TypeScript                        | Pages Router, JavaScript files          |
+| Package Manager    | **`pnpm`**                                                                    | `npm`, `yarn`, `bun`                    |
+| UI Library         | **Ant Design (`antd` + `@ant-design/nextjs-registry` + `@ant-design/icons`)** | Tailwind CSS, MUI, Chakra, shadcn/ui    |
+| Design Tokens      | **Stitch-synced tokens** in `src/theme/tokens.ts` & `src/theme/antd-theme.ts` | Hardcoded arbitrary hex colors          |
+| Server State       | **TanStack Query (`@tanstack/react-query`)**                                  | Redux, SWR, manual `useEffect` fetching |
+| Forms & Validation | **TanStack Form (`@tanstack/react-form`) + `zod`**                            | `react-hook-form`, Formik, Yup          |
+| HTTP Client        | **`ofetch`** via `src/lib/api/client.ts`                                      | `axios`, raw unconfigured `fetch`       |
+| Linter & Formatter | **Biome (`biome.json`)**                                                      | ESLint, Prettier                        |
+| Build Target       | `output: "standalone"` in `next.config.ts`                                    | —                                       |
 
 ### Core Engineering Rules
+
 1. **Use `ofetch`, never `axios`**: All HTTP calls must go through `apiClient` in `src/lib/api/client.ts` so `credentials: "include"`, `Authorization`, `x-organization-id`, and `401` refresh-token retry work consistently.
 2. **Use TanStack Form + Zod, never `react-hook-form`**: `@tanstack/react-form` v1+ supports Zod directly via Standard Schema (`validators: { onSubmit: mySchema }`).
 3. **Use Ant Design synced with Stitch tokens**: Never invent hex colors. Import tokens from `@/theme/tokens` and rely on `ConfigProvider` in `AppProviders`.
@@ -98,18 +99,18 @@ orbitflow-frontend/
 
 ## 3. Where Everything Lives
 
-| Artifact Type | Location |
-| --- | --- |
-| **Routes / Pages** | `src/app/<group>/<route>/page.tsx` (thin wrapper rendering a feature component) |
-| **API Functions** | `src/features/<module>/api/<module>.api.ts` (calling `apiClient` from `@/lib/api/client`) |
-| **Query & Mutation Hooks** | `src/features/<module>/hooks/use-<name>.ts` (using `queryKeys` from `@/lib/query/query-keys`) |
-| **Global Hooks** | `src/hooks/use-<name>.ts` |
-| **Zod Schemas & Validators** | `src/features/<module>/schemas/<name>.schema.ts` (or `src/schemas/` if shared across features) |
-| **Feature Types** | `src/features/<module>/types/<module>.types.ts` |
-| **Global API / RBAC Types** | `src/types/api.ts` |
-| **Feature Components** | `src/features/<module>/components/<ComponentName>.tsx` |
-| **Shared UI / Shell Components** | `src/components/ui/` and `src/components/layout/` |
-| **Theme & Tokens** | `src/theme/tokens.ts` and `src/theme/antd-theme.ts` |
+| Artifact Type                    | Location                                                                                       |
+| -------------------------------- | ---------------------------------------------------------------------------------------------- |
+| **Routes / Pages**               | `src/app/<group>/<route>/page.tsx` (thin wrapper rendering a feature component)                |
+| **API Functions**                | `src/features/<module>/api/<module>.api.ts` (calling `apiClient` from `@/lib/api/client`)      |
+| **Query & Mutation Hooks**       | `src/features/<module>/hooks/use-<name>.ts` (using `queryKeys` from `@/lib/query/query-keys`)  |
+| **Global Hooks**                 | `src/hooks/use-<name>.ts`                                                                      |
+| **Zod Schemas & Validators**     | `src/features/<module>/schemas/<name>.schema.ts` (or `src/schemas/` if shared across features) |
+| **Feature Types**                | `src/features/<module>/types/<module>.types.ts`                                                |
+| **Global API / RBAC Types**      | `src/types/api.ts`                                                                             |
+| **Feature Components**           | `src/features/<module>/components/<ComponentName>.tsx`                                         |
+| **Shared UI / Shell Components** | `src/components/ui/` and `src/components/layout/`                                              |
+| **Theme & Tokens**               | `src/theme/tokens.ts` and `src/theme/antd-theme.ts`                                            |
 
 ---
 

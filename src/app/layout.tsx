@@ -23,10 +23,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${inter.variable} ${sourceCodePro.variable}`}
-    >
+    <html lang="en" className={`${inter.variable} ${sourceCodePro.variable}`}>
       <body>
         <AppProviders>{children}</AppProviders>
       </body>

@@ -27,7 +27,11 @@ export default function HomePage() {
           borderColor: orbitflowColors.light.border,
         }}
       >
-        <Space direction="vertical" size={orbitflowSpacing.gutterMd} style={{ width: "100%" }}>
+        <Space
+          direction="vertical"
+          size={orbitflowSpacing.gutterMd}
+          style={{ width: "100%" }}
+        >
           <Space size={orbitflowSpacing.gutterSm} wrap>
             <Tag
               style={{
@@ -68,7 +72,10 @@ export default function HomePage() {
           </Space>
 
           <div>
-            <Title level={2} style={{ marginBottom: orbitflowSpacing.gutterXs }}>
+            <Title
+              level={2}
+              style={{ marginBottom: orbitflowSpacing.gutterXs }}
+            >
               OrbitFlow Design System
             </Title>
             <Paragraph type="secondary" style={{ marginBottom: 0 }}>
@@ -88,9 +95,7 @@ export default function HomePage() {
             >
               New Project
             </Button>
-            <Button
-              onClick={() => message.info("Secondary action triggered")}
-            >
+            <Button onClick={() => message.info("Secondary action triggered")}>
               Export Tokens
             </Button>
           </Space>

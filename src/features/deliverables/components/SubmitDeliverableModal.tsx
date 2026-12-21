@@ -33,11 +33,17 @@ export function SubmitDeliverableModal({
   const { message } = App.useApp();
   const [serverError, setServerError] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [projectSearch, setProjectSearch] = useState("");
+  const [projectPage, setProjectPage] = useState(1);
 
-  const projectsQuery = useDeliverableProjectsQuery(open);
+  const projectsQuery = useDeliverableProjectsQuery(
+    { searchTerm: projectSearch || undefined, page: projectPage, limit: 50 },
+    open,
+  );
   const submitMutation = useSubmitDeliverableMutation();
 
-  const projects = projectsQuery.data ?? [];
+  const projects = projectsQuery.data?.data ?? [];
+  const projectMeta = projectsQuery.data?.meta;
 
   const defaultValues: SubmitDeliverableFormValues = {
     projectId: defaultProjectId ?? "",
@@ -161,15 +167,54 @@ export function SubmitDeliverableModal({
                 <Select
                   id="deliv-project"
                   size="large"
-                  placeholder="Select project..."
-                  loading={projectsQuery.isLoading}
+                  showSearch
+                  filterOption={false}
+                  placeholder="Search or select project..."
+                  loading={projectsQuery.isLoading || projectsQuery.isFetching}
                   value={field.state.value || undefined}
+                  onSearch={(val) => {
+                    setProjectPage(1);
+                    setProjectSearch(val);
+                  }}
                   options={projects.map((p) => ({
                     label: p.name,
                     value: p.id,
                   }))}
                   onChange={(val) => field.handleChange(val)}
                 />
+                {projectMeta && projectMeta.total > projectMeta.limit ? (
+                  <Flex justify="space-between" align="center" style={{ marginTop: 4 }}>
+                    <Text type="secondary" style={{ fontSize: 11 }}>
+                      Page {projectMeta.page} of{" "}
+                      {Math.max(1, Math.ceil(projectMeta.total / projectMeta.limit))} (
+                      {projectMeta.total} projects)
+                    </Text>
+                    <Flex gap={6}>
+                      <AppButton
+                        size="small"
+                        variant="secondary"
+                        disabled={projectPage <= 1}
+                        onClick={() => setProjectPage((p) => Math.max(1, p - 1))}
+                      >
+                        Prev
+                      </AppButton>
+                      <AppButton
+                        size="small"
+                        variant="secondary"
+                        disabled={
+                          projectPage >=
+                          Math.max(
+                            1,
+                            Math.ceil(projectMeta.total / projectMeta.limit),
+                          )
+                        }
+                        onClick={() => setProjectPage((p) => p + 1)}
+                      >
+                        Next
+                      </AppButton>
+                    </Flex>
+                  </Flex>
+                ) : null}
                 {field.state.meta.errors[0] && (
                   <Text type="danger" style={{ fontSize: 12 }}>
                     {String(field.state.meta.errors[0]?.message ?? field.state.meta.errors[0])}

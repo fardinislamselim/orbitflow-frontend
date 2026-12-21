@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarOutlined, PlusOutlined } from "@ant-design/icons";
-import { Flex, Select, Typography } from "antd";
+import { Flex, Pagination, Select, Typography } from "antd";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
@@ -43,17 +43,20 @@ export function TaskTimelineView({ projectId }: TaskTimelineViewProps) {
   const [priorityFilter, setPriorityFilter] = useState<
     TaskPriority | undefined
   >(undefined);
+  const [page, setPage] = useState(1);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
 
   const tasksQuery = useProjectTasks(projectId, {
     priority: priorityFilter,
+    page,
     limit: 100,
     sortBy: "dueDate",
     sortOrder: "asc",
   });
 
   const tasks = tasksQuery.data?.data ?? [];
+  const meta = tasksQuery.data?.meta;
 
   const { datedTasks, undatedTasks, windowStart, totalDays } = useMemo(() => {
     const dated: Array<{ task: Task; startMs: number; endMs: number }> = [];
@@ -349,6 +352,23 @@ export function TaskTimelineView({ projectId }: TaskTimelineViewProps) {
         open={Boolean(selectedTaskId)}
         onClose={() => setSelectedTaskId(null)}
       />
+
+      {meta && meta.total > 0 ? (
+        <Flex justify="space-between" align="center" wrap="wrap" gap={12}>
+          <Text style={{ fontSize: 12, color: "var(--of-on-surface-muted)" }}>
+            Showing {tasks.length} of {meta.total} tasks
+          </Text>
+          {meta.total > meta.limit ? (
+            <Pagination
+              current={meta.page}
+              pageSize={meta.limit}
+              total={meta.total}
+              showSizeChanger={false}
+              onChange={(nextPage) => setPage(nextPage)}
+            />
+          ) : null}
+        </Flex>
+      ) : null}
 
       <TaskFormModal
         open={createOpen}

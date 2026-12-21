@@ -65,9 +65,20 @@ export const deliverablesApi = {
     );
   },
 
-  async listProjects(): Promise<ApiResponse<ProjectOption[]>> {
-    return apiClient<ApiResponse<ProjectOption[]>>("/projects", {
-      query: { limit: 100 },
+  async listProjects(params?: {
+    searchTerm?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<PaginatedResponse<ProjectOption>> {
+    const query: Record<string, string | number> = {
+      page: params?.page ?? 1,
+      limit: params?.limit ?? 50,
+    };
+    if (params?.searchTerm?.trim()) {
+      query.searchTerm = params.searchTerm.trim();
+    }
+    return apiClient<PaginatedResponse<ProjectOption>>("/projects", {
+      query,
     });
   },
 };

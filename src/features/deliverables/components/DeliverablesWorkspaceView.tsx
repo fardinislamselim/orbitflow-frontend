@@ -5,7 +5,7 @@ import {
   LockOutlined,
   PlusOutlined,
 } from "@ant-design/icons";
-import { Avatar, Flex, Select, Typography } from "antd";
+import { Avatar, Flex, Pagination, Select, Typography } from "antd";
 import { useEffect, useMemo, useState } from "react";
 import {
   AppButton,
@@ -67,6 +67,7 @@ export function DeliverablesWorkspaceView({
   const [statusFilter, setStatusFilter] = useState<
     DeliverableStatus | undefined
   >(undefined);
+  const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(
     initialSelectedId ?? null,
   );
@@ -78,13 +79,19 @@ export function DeliverablesWorkspaceView({
   const [approveOpen, setApproveOpen] = useState(false);
   const [changesOpen, setChangesOpen] = useState(false);
 
+  useEffect(() => {
+    setPage(1);
+  }, [projectId]);
+
   const deliverablesQuery = useDeliverablesQuery({
     projectId,
     status: statusFilter,
-    limit: 50,
+    page,
+    limit: 20,
   });
 
   const deliverables = deliverablesQuery.data?.data ?? [];
+  const meta = deliverablesQuery.data?.meta;
 
   useEffect(() => {
     if (deliverables.length > 0 && !deliverables.some((d) => d.id === selectedId)) {
@@ -133,7 +140,10 @@ export function DeliverablesWorkspaceView({
               allowClear
               placeholder="All Statuses"
               value={statusFilter}
-              onChange={(val) => setStatusFilter(val)}
+              onChange={(val) => {
+              setPage(1);
+              setStatusFilter(val);
+            }}
               style={{ width: 180 }}
               options={[
                 { label: "SUBMITTED", value: "SUBMITTED" },
@@ -255,6 +265,18 @@ export function DeliverablesWorkspaceView({
                 </button>
               );
             })}
+            {meta && meta.total > meta.limit ? (
+              <Flex justify="center" style={{ paddingTop: 8 }}>
+                <Pagination
+                  size="small"
+                  current={meta.page}
+                  pageSize={meta.limit}
+                  total={meta.total}
+                  showSizeChanger={false}
+                  onChange={(nextPage) => setPage(nextPage)}
+                />
+              </Flex>
+            ) : null}
           </Flex>
 
           {selectedDeliverable && (

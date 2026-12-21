@@ -175,6 +175,11 @@ export function MyWorkTasksView({
     },
   ];
 
+  const isTruncated = totalTasks > tasks.length;
+  const scopeSuffix = isTruncated
+    ? ` (showing ${tasks.length} of ${totalTasks})`
+    : "";
+
   const kpiCards = [
     {
       label: "Total Tasks",
@@ -184,23 +189,27 @@ export function MyWorkTasksView({
       pillColor: colors.onSurfaceSecondary,
     },
     {
-      label: "Completed Tasks",
+      label: `Completed Tasks${isTruncated ? " (Page)" : ""}`,
       value: stats.completed,
-      pill: `${stats.completionPct}% done`,
+      pill: `${stats.completionPct}% done${scopeSuffix}`,
       pillBg: colors.clientContainer,
       pillColor: colors.onClientContainer,
     },
     {
-      label: "In Progress",
+      label: `In Progress${isTruncated ? " (Page)" : ""}`,
       value: stats.inProgress,
-      pill: "Active work",
+      pill: isTruncated ? `Page ${page} only` : "Active work",
       pillBg: colors.internalContainer,
       pillColor: colors.onInternalContainer,
     },
     {
-      label: "Overdue Tasks",
+      label: `Overdue Tasks${isTruncated ? " (Page)" : ""}`,
       value: stats.overdue,
-      pill: stats.overdue > 0 ? "Needs attention" : "On track",
+      pill: isTruncated
+        ? `Page ${page} only`
+        : stats.overdue > 0
+          ? "Needs attention"
+          : "On track",
       pillBg:
         stats.overdue > 0 ? colors.warningContainer : colors.clientContainer,
       pillColor:

@@ -1,6 +1,6 @@
 "use client";
 
-import { Flex, Space, Typography } from "antd";
+import { Flex, Pagination, Space, Typography } from "antd";
 import { useMemo, useState } from "react";
 import {
   AppButton,
@@ -26,8 +26,10 @@ function formatShortDate(iso: string): string {
 }
 
 export function ClientPortalView() {
-  const deliverablesQuery = useDeliverablesQuery({ limit: 50 });
+  const [page, setPage] = useState(1);
+  const deliverablesQuery = useDeliverablesQuery({ page, limit: 20 });
   const deliverables = deliverablesQuery.data?.data ?? [];
+  const meta = deliverablesQuery.data?.meta;
 
   const [reviewTarget, setReviewTarget] = useState<Deliverable | null>(null);
   const [approveOpen, setApproveOpen] = useState(false);
@@ -279,6 +281,18 @@ export function ClientPortalView() {
           </Flex>
         </AppCard>
       )}
+
+      {meta && meta.total > meta.limit ? (
+        <Flex justify="end">
+          <Pagination
+            current={meta.page}
+            pageSize={meta.limit}
+            total={meta.total}
+            showSizeChanger={false}
+            onChange={(nextPage) => setPage(nextPage)}
+          />
+        </Flex>
+      ) : null}
 
       {reviewTarget && reviewTarget.versions[0] && (
         <DeliverableReviewModals

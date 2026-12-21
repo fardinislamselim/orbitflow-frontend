@@ -11,5 +11,7 @@ export {
 } from "./TaskBadges";
 export { TaskCard } from "./TaskCard";
 export { TaskDetailDrawer } from "./TaskDetailDrawer";
+export { TaskDetailPageView } from "./TaskDetailPageView";
 export { TaskFormModal } from "./TaskFormModal";
 export { TaskKanbanBoard } from "./TaskKanbanBoard";
+export { TaskTimelineView } from "./TaskTimelineView";

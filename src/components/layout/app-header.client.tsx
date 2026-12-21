@@ -9,41 +9,35 @@ import {
   SettingOutlined,
   UserOutlined,
 } from "@ant-design/icons";
+import { useQueryClient } from "@tanstack/react-query";
 import type { MenuProps } from "antd";
-import { Badge, Button, Dropdown, Popover, Space } from "antd";
+import { Badge, Button, Dropdown, Popover } from "antd";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo } from "react";
 import { StatusBadge, ThemeToggle } from "@/components/ui";
 import { useLogoutMutation, useMe } from "@/features/auth/hooks/use-auth";
+import { useNotificationsQuery } from "@/features/notifications/hooks/use-notifications";
 import {
   getStoredOrgId,
   persistActiveOrgId,
 } from "@/features/organizations/api/organizations.api";
 import { useMyOrganizationsQuery } from "@/features/organizations/hooks/use-organizations";
+import { queryKeys } from "@/lib/query/query-keys";
 import {
+  resetNotificationsUi,
+  resetTasksUi,
   resetUiState,
   selectActiveOrgId,
+  selectNotificationPopoverOpen,
+  selectUnreadNotificationsCount,
   setActiveOrgId,
+  setNotificationPopoverOpen,
+  setUnreadCount,
   useAppDispatch,
   useAppSelector,
 } from "@/store";
 import { orbitflowRadius, orbitflowSpacing, orbitflowTypography } from "@/theme/tokens";
-
-const DEMO_NOTIFICATIONS = [
-  {
-    id: "n1",
-    title: "Checkout Prototype v2 needs review",
-    time: "12m ago",
-    status: "CHANGES_REQUESTED" as const,
-  },
-  {
-    id: "n2",
-    title: "Brand Architecture approved by Acme",
-    time: "1h ago",
-    status: "APPROVED" as const,
-  },
-] as const;
 
 interface AppHeaderProps {
   breadcrumbLabel?: string;
@@ -55,12 +49,23 @@ export function AppHeader({
   onOpenMobileMenu,
 }: AppHeaderProps) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const dispatch = useAppDispatch();
   const reduxOrgId = useAppSelector(selectActiveOrgId);
 
   const meQuery = useMe();
   const orgsQuery = useMyOrganizationsQuery();
+  const notificationsQuery = useNotificationsQuery({ limit: 5 });
   const logoutMutation = useLogoutMutation();
+  const unreadCount = useAppSelector(selectUnreadNotificationsCount);
+  const popoverOpen = useAppSelector(selectNotificationPopoverOpen);
+
+  useEffect(() => {
+    const serverUnread = notificationsQuery.data?.meta?.unreadCount;
+    if (typeof serverUnread === "number") {
+      dispatch(setUnreadCount(serverUnread));
+    }
+  }, [notificationsQuery.data?.meta?.unreadCount, dispatch]);
 
   const orgs = orgsQuery.data ?? [];
   const resolvedOrgId =
@@ -90,11 +95,19 @@ export function AppHeader({
   const handleSelectOrg = (orgId: string) => {
     persistActiveOrgId(orgId);
     dispatch(setActiveOrgId(orgId));
+    void queryClient.invalidateQueries({ queryKey: queryKeys.workspaces.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.projects.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all });
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.organizations.details(),
+    });
   };
 
   const handleLogout = async () => {
     await logoutMutation.mutateAsync();
     dispatch(resetUiState());
+    dispatch(resetNotificationsUi());
+    dispatch(resetTasksUi());
     router.push("/login");
   };
 
@@ -180,53 +193,19 @@ export function AppHeader({
           View all
         </Link>
       </div>
-      <Space
-        orientation="vertical"
-        size={orbitflowSpacing.gutterXs}
-        style={{ width: "100%" }}
+      <div
+        style={{
+          padding: orbitflowSpacing.gutterSm,
+          borderRadius: orbitflowRadius.sm,
+          backgroundColor: "var(--of-surface)",
+          border: "1px solid var(--of-border)",
+          fontSize: orbitflowTypography.scale.bodyMd.fontSize,
+          color: "var(--of-on-surface-muted)",
+          textAlign: "center",
+        }}
       >
-        {DEMO_NOTIFICATIONS.map((item) => (
-          <div
-            key={item.id}
-            style={{
-              padding: orbitflowSpacing.gutterSm,
-              borderRadius: orbitflowRadius.sm,
-              backgroundColor: "var(--of-surface)",
-              border: "1px solid var(--of-border)",
-              display: "flex",
-              flexDirection: "column",
-              gap: 4,
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: orbitflowSpacing.gutterXs,
-              }}
-            >
-              <StatusBadge status={item.status} />
-              <span
-                style={{
-                  fontSize: orbitflowTypography.scale.labelSm.fontSize,
-                  color: "var(--of-on-surface-muted)",
-                }}
-              >
-                {item.time}
-              </span>
-            </div>
-            <span
-              style={{
-                fontSize: orbitflowTypography.scale.bodyMd.fontSize,
-                color: "var(--of-on-surface)",
-              }}
-            >
-              {item.title}
-            </span>
-          </div>
-        ))}
-      </Space>
+        Open Notifications Center to view recent updates.
+      </div>
     </div>
   );
 
@@ -354,8 +333,10 @@ export function AppHeader({
           content={notificationContent}
           trigger="click"
           placement="bottomRight"
+          open={popoverOpen}
+          onOpenChange={(open) => dispatch(setNotificationPopoverOpen(open))}
         >
-          <Badge dot color="var(--of-primary)" offset={[-6, 6]}>
+          <Badge count={unreadCount} size="small" overflowCount={99}>
             <Button
               type="default"
               aria-label="Notifications"

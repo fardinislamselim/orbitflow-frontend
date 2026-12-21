@@ -5,37 +5,41 @@ import type { ApiErrorPayload, ApiResponse } from "@/types/api";
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
 
-const ACCESS_TOKEN_KEY = "orbitflow_access_token";
 const ORG_ID_KEY = "orbitflow_organization_id";
 
 interface AuthContextHandlers {
-  getAccessToken: () => string | null;
-  setAccessToken: (token: string | null) => void;
   getOrganizationId: () => string | null;
   onUnauthorized?: () => void;
 }
 
+const PUBLIC_OR_AUTH_PATHS = [
+  "/login",
+  "/register",
+  "/verify-email",
+  "/forgot-password",
+  "/verify-reset-otp",
+  "/reset-password",
+  "/accept-invitation",
+];
+
 const defaultHandlers: AuthContextHandlers = {
-  getAccessToken: () => {
-    if (typeof window === "undefined") return null;
-    return window.localStorage.getItem(ACCESS_TOKEN_KEY);
-  },
-  setAccessToken: (token) => {
-    if (typeof window === "undefined") return;
-    if (token) {
-      window.localStorage.setItem(ACCESS_TOKEN_KEY, token);
-    } else {
-      window.localStorage.removeItem(ACCESS_TOKEN_KEY);
-    }
-  },
   getOrganizationId: () => {
     if (typeof window === "undefined") return null;
     return window.localStorage.getItem(ORG_ID_KEY);
   },
+  onUnauthorized: () => {
+    if (typeof window === "undefined") return;
+    const { pathname, search } = window.location;
+    if (PUBLIC_OR_AUTH_PATHS.some((p) => pathname.startsWith(p))) {
+      return;
+    }
+    const target = `${pathname}${search}`;
+    window.location.assign(`/login?redirect=${encodeURIComponent(target)}`);
+  },
 };
 
 let authHandlers: AuthContextHandlers = defaultHandlers;
-let refreshPromise: Promise<string | null> | null = null;
+let refreshPromise: Promise<boolean> | null = null;
 
 export function configureApiAuth(handlers: Partial<AuthContextHandlers>): void {
   authHandlers = { ...authHandlers, ...handlers };
@@ -53,16 +57,58 @@ export class ApiClientError extends Error {
   }
 }
 
+function extractPayload(raw: unknown): ApiErrorPayload | undefined {
+  if (!raw) return undefined;
+  if (typeof raw === "string") {
+    try {
+      return JSON.parse(raw) as ApiErrorPayload;
+    } catch {
+      return undefined;
+    }
+  }
+  if (typeof raw === "object") {
+    return raw as ApiErrorPayload;
+  }
+  return undefined;
+}
+
+function extractMessageFromPayload(payload?: ApiErrorPayload): string | undefined {
+  const nested = payload?.error?.message?.trim();
+  if (nested) return nested;
+  const topLevel = payload?.message?.trim();
+  if (topLevel) return topLevel;
+  return undefined;
+}
+
 export function parseApiError(error: unknown): ApiClientError {
   if (error instanceof ApiClientError) {
     return error;
   }
 
   if (error instanceof FetchError) {
-    const status = error.statusCode ?? 500;
-    const data = error.data as ApiErrorPayload | undefined;
-    const message = data?.message ?? error.message ?? "Request failed";
-    return new ApiClientError(message, status, data);
+    const fetchErr = error as FetchError & {
+      response?: FetchResponse<unknown> & { _data?: unknown };
+    };
+    const status = fetchErr.statusCode ?? fetchErr.response?.status ?? 500;
+    const data = extractPayload(fetchErr.data);
+    const responseData = extractPayload(fetchErr.response?._data);
+    const fallbackByStatus =
+      status === 404
+        ? "The requested resource was not found."
+        : status === 410
+          ? "This link is no longer valid."
+          : status === 409
+            ? "This action conflicts with the current state."
+            : status === 401
+              ? "Authentication required. Please sign in again."
+              : status === 403
+                ? "You do not have permission to perform this action."
+                : "Request failed. Please try again.";
+    const message =
+      extractMessageFromPayload(data) ??
+      extractMessageFromPayload(responseData) ??
+      fallbackByStatus;
+    return new ApiClientError(message, status, data ?? responseData);
   }
 
   if (error instanceof Error) {
@@ -72,30 +118,26 @@ export function parseApiError(error: unknown): ApiClientError {
   return new ApiClientError("An unexpected error occurred", 500);
 }
 
-const COOKIE_REFRESH_SENTINEL = "__cookie_refreshed__";
-
-async function refreshAccessToken(): Promise<string | null> {
+async function refreshSessionCookies(): Promise<boolean> {
   if (refreshPromise) {
     return refreshPromise;
   }
 
-  refreshPromise = ofetch<ApiResponse<{ accessToken?: string }>>(
-    "/auth/refresh-token",
-    {
-      baseURL: API_BASE_URL,
-      method: "POST",
-      credentials: "include",
-    },
-  )
+  refreshPromise = ofetch<ApiResponse<unknown>>("/auth/refresh-token", {
+    baseURL: API_BASE_URL,
+    method: "POST",
+    credentials: "include",
+  })
     .then((res) => {
-      const nextToken = res.data?.accessToken ?? null;
-      authHandlers.setAccessToken(nextToken);
-      return nextToken ?? (res.success ? COOKIE_REFRESH_SENTINEL : null);
+      const ok = Boolean(res?.success);
+      if (!ok) {
+        authHandlers.onUnauthorized?.();
+      }
+      return ok;
     })
     .catch(() => {
-      authHandlers.setAccessToken(null);
       authHandlers.onUnauthorized?.();
-      return null;
+      return false;
     })
     .finally(() => {
       refreshPromise = null;
@@ -109,12 +151,7 @@ const rawClient = ofetch.create({
   credentials: "include",
   onRequest({ options }) {
     const headers = new Headers(options.headers);
-    const token = authHandlers.getAccessToken();
     const orgId = authHandlers.getOrganizationId();
-
-    if (token && !headers.has("Authorization")) {
-      headers.set("Authorization", `Bearer ${token}`);
-    }
 
     if (orgId && !headers.has("x-organization-id")) {
       headers.set("x-organization-id", orgId);
@@ -131,24 +168,20 @@ export async function apiClient<T>(
   try {
     return await rawClient<T>(request, options);
   } catch (error) {
-    const isUnauthorized =
-      error instanceof FetchError &&
-      (error as FetchError & { response?: FetchResponse<unknown> }).response
-        ?.status === 401;
+    const status =
+      error instanceof FetchError
+        ? (error.statusCode ??
+          (error as FetchError & { response?: FetchResponse<unknown> }).response
+            ?.status)
+        : undefined;
+    const isUnauthorized = status === 401;
 
     const isRefreshRequest = request.includes("/auth/refresh-token");
 
     if (isUnauthorized && !isRefreshRequest) {
-      const refreshedToken = await refreshAccessToken();
-      if (refreshedToken) {
-        const retryHeaders = new Headers(options?.headers);
-        if (refreshedToken !== COOKIE_REFRESH_SENTINEL) {
-          retryHeaders.set("Authorization", `Bearer ${refreshedToken}`);
-        }
-        return rawClient<T>(request, {
-          ...options,
-          headers: retryHeaders,
-        });
+      const refreshed = await refreshSessionCookies();
+      if (refreshed) {
+        return rawClient<T>(request, options);
       }
     }
 

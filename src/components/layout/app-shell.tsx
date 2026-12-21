@@ -1,7 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { OrbitSocketProvider } from "@/components/providers/orbit-socket-provider.client";
+import {
+  selectMobileSidebarOpen,
+  setMobileSidebarOpen,
+  useAppDispatch,
+  useAppSelector,
+} from "@/store";
 import { orbitflowSpacing } from "@/theme/tokens";
 import { AppHeader } from "./app-header.client";
 import { AppSidebar } from "./app-sidebar.client";
@@ -12,7 +18,8 @@ export interface AppShellProps {
 }
 
 export function AppShell({ children, breadcrumbLabel }: AppShellProps) {
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const dispatch = useAppDispatch();
+  const mobileOpen = useAppSelector(selectMobileSidebarOpen);
 
   return (
     <div
@@ -22,9 +29,11 @@ export function AppShell({ children, breadcrumbLabel }: AppShellProps) {
         backgroundColor: "var(--of-surface)",
       }}
     >
+      <OrbitSocketProvider />
+
       <AppSidebar
         mobileOpen={mobileOpen}
-        onMobileClose={() => setMobileOpen(false)}
+        onMobileClose={() => dispatch(setMobileSidebarOpen(false))}
       />
 
       <div
@@ -37,7 +46,7 @@ export function AppShell({ children, breadcrumbLabel }: AppShellProps) {
       >
         <AppHeader
           breadcrumbLabel={breadcrumbLabel}
-          onOpenMobileMenu={() => setMobileOpen(true)}
+          onOpenMobileMenu={() => dispatch(setMobileSidebarOpen(true))}
         />
         <main
           style={{

@@ -17,9 +17,13 @@ import {
 import { Drawer, Space, Tooltip } from "antd";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 import { StatusBadge } from "@/components/ui";
+import { isClientRole } from "@/constants/routes";
+import { useMe } from "@/features/auth/hooks/use-auth";
+import { useMyOrganizationsQuery } from "@/features/organizations/hooks/use-organizations";
 import {
+  selectActiveOrgId,
   selectSidebarCollapsed,
   toggleSidebar,
   useAppDispatch,
@@ -31,7 +35,8 @@ interface NavItem {
   label: string;
   href: string;
   icon: ReactNode;
-  badgeCount?: number;
+  superAdminOnly?: boolean;
+  internalOnly?: boolean;
 }
 
 interface NavGroup {
@@ -43,22 +48,21 @@ const NAV_GROUPS: readonly NavGroup[] = [
   {
     title: "Overview",
     items: [
-      { label: "Dashboard", href: "/dashboard", icon: <DashboardOutlined /> },
-      { label: "My Work", href: "/my-work", icon: <CheckSquareOutlined /> },
+      { label: "Dashboard", href: "/dashboard", icon: <DashboardOutlined />, internalOnly: true },
+      { label: "My Work", href: "/my-work", icon: <CheckSquareOutlined />, internalOnly: true },
       {
         label: "Notifications",
         href: "/notifications",
         icon: <BellOutlined />,
-        badgeCount: 4,
       },
     ],
   },
   {
     title: "Work",
     items: [
-      { label: "Workspaces", href: "/workspaces", icon: <AppstoreOutlined /> },
-      { label: "Projects", href: "/projects", icon: <FolderOutlined /> },
-      { label: "Deliverables", href: "/deliverables", icon: <InboxOutlined /> },
+      { label: "Workspaces", href: "/workspaces", icon: <AppstoreOutlined />, internalOnly: true },
+      { label: "Projects", href: "/projects", icon: <FolderOutlined />, internalOnly: true },
+      { label: "Deliverables", href: "/deliverables", icon: <InboxOutlined />, internalOnly: true },
     ],
   },
   {
@@ -69,14 +73,23 @@ const NAV_GROUPS: readonly NavGroup[] = [
         label: "Admin Console",
         href: "/admin",
         icon: <SafetyCertificateOutlined />,
+        superAdminOnly: true,
       },
     ],
   },
   {
     title: "System",
-    items: [{ label: "Settings", href: "/settings", icon: <SettingOutlined /> }],
+    items: [{ label: "Settings", href: "/settings", icon: <SettingOutlined />, internalOnly: true }],
   },
 ];
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) {
+    return `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}`.toUpperCase();
+  }
+  return name.slice(0, 2).toUpperCase();
+}
 
 function SidebarContent({
   collapsed,
@@ -87,6 +100,39 @@ function SidebarContent({
 }) {
   const pathname = usePathname();
   const dispatch = useAppDispatch();
+  const activeOrgId = useAppSelector(selectActiveOrgId);
+
+  const meQuery = useMe();
+  const orgsQuery = useMyOrganizationsQuery();
+
+  const user = meQuery.data;
+  const orgs = orgsQuery.data ?? [];
+  const activeOrg = useMemo(
+    () => orgs.find((o) => o.id === activeOrgId) ?? orgs[0] ?? null,
+    [orgs, activeOrgId],
+  );
+
+  const effectiveRole = activeOrg?.role ?? user?.role;
+  const isSuperAdmin = user?.role === "SUPER_ADMIN";
+  const clientOnly = isClientRole(effectiveRole);
+
+  const visibleGroups = useMemo(
+    () =>
+      NAV_GROUPS.map((group) => ({
+        ...group,
+        items: group.items.filter((item) => {
+          if (item.superAdminOnly && !isSuperAdmin) return false;
+          if (item.internalOnly && clientOnly) return false;
+          return true;
+        }),
+      })).filter((group) => group.items.length > 0),
+    [isSuperAdmin, clientOnly],
+  );
+
+  const displayName = user?.name ?? "OrbitFlow User";
+  const displayEmail = user?.email ?? "";
+  const initials = getInitials(user?.name ?? user?.email ?? "OF");
+  const roleBadgeLabel = activeOrg?.role ?? user?.role ?? "MEMBER";
 
   return (
     <div
@@ -110,7 +156,7 @@ function SidebarContent({
           }}
         >
           <Link
-            href="/dashboard"
+            href={clientOnly ? "/portal" : isSuperAdmin ? "/admin" : "/dashboard"}
             onClick={onNavigate}
             style={{
               display: "flex",
@@ -169,11 +215,11 @@ function SidebarContent({
                     textOverflow: "ellipsis",
                   }}
                 >
-                  OrbitFlow
+                  {activeOrg?.name ?? "OrbitFlow"}
                 </span>
                 <StatusBadge
-                  status="INTERNAL"
-                  label="ORG_ADMIN"
+                  status={clientOnly ? "CLIENT" : "INTERNAL"}
+                  label={roleBadgeLabel}
                   style={{ padding: "0 6px", fontSize: 10, lineHeight: "15px" }}
                 />
               </div>
@@ -192,7 +238,7 @@ function SidebarContent({
             marginTop: orbitflowSpacing.gutterXs,
           }}
         >
-          {NAV_GROUPS.map((group) => (
+          {visibleGroups.map((group) => (
             <div
               key={group.title}
               style={{
@@ -259,40 +305,18 @@ function SidebarContent({
                       <span style={{ fontSize: 16, flexShrink: 0 }}>
                         {item.icon}
                       </span>
-                      {!collapsed ? (
-                        <span
-                          style={{
-                            whiteSpace: "nowrap",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                          }}
-                        >
-                          {item.label}
-                        </span>
-                      ) : null}
-                    </span>
-                    {!collapsed && item.badgeCount ? (
+                    {!collapsed && (
                       <span
                         style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          minWidth: 20,
-                          height: 20,
-                          paddingInline: 6,
-                          borderRadius: orbitflowRadius.sm,
-                          backgroundColor: "var(--of-internal-bg)",
-                          color: "var(--of-internal-fg)",
-                          fontSize:
-                            orbitflowTypography.scale.labelSm.fontSize,
-                          fontWeight:
-                            orbitflowTypography.scale.labelSm.fontWeight,
-                          fontVariantNumeric: "tabular-nums",
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
                         }}
                       >
-                        {item.badgeCount}
+                        {item.label}
                       </span>
-                    ) : null}
+                    )}
+                    </span>
                   </Link>
                 );
 
@@ -379,7 +403,7 @@ function SidebarContent({
                   flexShrink: 0,
                 }}
               >
-                AR
+                {initials}
               </span>
               <div
                 style={{
@@ -399,7 +423,7 @@ function SidebarContent({
                     textOverflow: "ellipsis",
                   }}
                 >
-                  Alex Rivera
+                  {displayName}
                 </span>
                 <span
                   style={{
@@ -410,7 +434,7 @@ function SidebarContent({
                     textOverflow: "ellipsis",
                   }}
                 >
-                  alex@devforge.studio
+                  {displayEmail}
                 </span>
               </div>
             </div>

@@ -47,7 +47,7 @@ export function useUpdateSubTask(taskId: string) {
     }: {
       subtaskId: string;
       payload: UpdateSubTaskPayload;
-    }) => tasksApi.updateSubTask(subtaskId, payload),
+    }) => tasksApi.updateSubTask(taskId, subtaskId, payload),
     onSuccess: (res) => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.tasks.detail(taskId),
@@ -69,7 +69,7 @@ export function useToggleSubTask(taskId: string) {
   const { message } = App.useApp();
 
   return useMutation({
-    mutationFn: (subtaskId: string) => tasksApi.toggleSubTask(subtaskId),
+    mutationFn: (subtaskId: string) => tasksApi.toggleSubTask(taskId, subtaskId),
     onMutate: async (subtaskId) => {
       await queryClient.cancelQueries({
         queryKey: queryKeys.tasks.detail(taskId),
@@ -116,7 +116,7 @@ export function useDeleteSubTask(taskId: string) {
   const { message } = App.useApp();
 
   return useMutation({
-    mutationFn: (subtaskId: string) => tasksApi.deleteSubTask(subtaskId),
+    mutationFn: (subtaskId: string) => tasksApi.deleteSubTask(taskId, subtaskId),
     onSuccess: (res) => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.tasks.detail(taskId),

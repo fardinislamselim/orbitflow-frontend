@@ -18,11 +18,7 @@ import {
   Typography,
 } from "antd";
 import { useState } from "react";
-import {
-  orbitflowColors,
-  orbitflowRadius,
-  orbitflowSpacing,
-} from "@/theme/tokens";
+import { orbitflowRadius, orbitflowSpacing } from "@/theme/tokens";
 import {
   useCreateSubTask,
   useDeleteSubTask,
@@ -34,7 +30,6 @@ import type { SubTask } from "../types/tasks.types";
 import { AssigneeAvatar } from "./TaskBadges";
 
 const { Text } = Typography;
-const colors = orbitflowColors.light;
 
 interface SubTaskChecklistProps {
   taskId: string;
@@ -96,8 +91,8 @@ export function SubTaskChecklist({ taskId, subtasks }: SubTaskChecklistProps) {
   return (
     <div
       style={{
-        backgroundColor: colors.surfaceCard,
-        border: `1px solid ${colors.border}`,
+        backgroundColor: "var(--of-surface-card)",
+        border: "1px solid var(--of-border)",
         borderRadius: orbitflowRadius.lg,
         padding: orbitflowSpacing.gutterMd,
         display: "flex",
@@ -113,10 +108,10 @@ export function SubTaskChecklist({ taskId, subtasks }: SubTaskChecklistProps) {
           gap: 8,
         }}
       >
-        <Text strong style={{ fontSize: 15, color: colors.onSurface }}>
+        <Text strong style={{ fontSize: 15, color: "var(--of-on-surface)" }}>
           Sub-tasks
         </Text>
-        <Text style={{ fontSize: 12, color: colors.onSurfaceMuted }}>
+        <Text style={{ fontSize: 12, color: "var(--of-on-surface-muted)" }}>
           {completed} of {total} completed · {percent}%
         </Text>
       </div>
@@ -124,14 +119,14 @@ export function SubTaskChecklist({ taskId, subtasks }: SubTaskChecklistProps) {
       <Progress
         percent={percent}
         showInfo={false}
-        strokeColor={colors.primary}
-        railColor={colors.borderSubtle}
+        strokeColor="var(--of-primary)"
+        railColor="var(--of-border-subtle)"
         size="small"
       />
 
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {subtasks.length === 0 ? (
-          <Text style={{ fontSize: 13, color: colors.onSurfaceMuted }}>
+          <Text style={{ fontSize: 13, color: "var(--of-on-surface-muted)" }}>
             No sub-tasks yet. Add checklist items below to track progress.
           </Text>
         ) : (
@@ -148,7 +143,7 @@ export function SubTaskChecklist({ taskId, subtasks }: SubTaskChecklistProps) {
                   gap: 8,
                   padding: "6px 8px",
                   borderRadius: orbitflowRadius.sm,
-                  border: `1px solid ${colors.borderSubtle}`,
+                  border: "1px solid var(--of-border-subtle)",
                 }}
               >
                 <div
@@ -177,8 +172,8 @@ export function SubTaskChecklist({ taskId, subtasks }: SubTaskChecklistProps) {
                       style={{
                         fontSize: 13,
                         color: subtask.isCompleted
-                          ? colors.onSurfaceMuted
-                          : colors.onSurface,
+                          ? "var(--of-on-surface-muted)"
+                          : "var(--of-on-surface)",
                         textDecoration: subtask.isCompleted
                           ? "line-through"
                           : "none",
@@ -265,7 +260,9 @@ export function SubTaskChecklist({ taskId, subtasks }: SubTaskChecklistProps) {
         <addForm.Field name="title">
           {(field) => (
             <Input
-              prefix={<PlusOutlined style={{ color: colors.onSurfaceMuted }} />}
+              prefix={
+                <PlusOutlined style={{ color: "var(--of-on-surface-muted)" }} />
+              }
               placeholder="Add sub-task..."
               value={field.state.value}
               onBlur={field.handleBlur}

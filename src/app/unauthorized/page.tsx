@@ -1,6 +1,3 @@
-import type { Metadata } from "next";
-import { cookies } from "next/headers";
-import Link from "next/link";
 import {
   AppButton,
   AppCard,
@@ -15,6 +12,9 @@ import {
   orbitflowSpacing,
   orbitflowTypography,
 } from "@/theme/tokens";
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Access Restricted | OrbitFlow",
@@ -153,8 +153,7 @@ export default async function UnauthorizedPage({
                   {fromPath ? (
                     <code
                       style={{
-                        fontFamily:
-                          "var(--font-source-code-pro), monospace",
+                        fontFamily: "var(--font-source-code-pro), monospace",
                         fontSize: orbitflowTypography.scale.labelMono.fontSize,
                         color: "var(--of-on-surface)",
                       }}

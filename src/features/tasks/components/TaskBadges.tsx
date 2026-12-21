@@ -2,11 +2,7 @@
 
 import { CalendarOutlined } from "@ant-design/icons";
 import { Avatar, Tooltip } from "antd";
-import {
-  orbitflowColors,
-  orbitflowRadius,
-  orbitflowTypography,
-} from "@/theme/tokens";
+import { orbitflowRadius, orbitflowTypography } from "@/theme/tokens";
 import {
   TASK_PRIORITY_CONFIG,
   TASK_STATUS_COLUMNS,
@@ -14,8 +10,6 @@ import {
   type TaskStatus,
   type TaskUserSummary,
 } from "../types/tasks.types";
-
-const colors = orbitflowColors.light;
 
 export function getUserInitials(name?: string | null): string {
   if (!name) return "?";
@@ -113,8 +107,8 @@ export function AssigneeAvatar({
         <Avatar
           size={size}
           style={{
-            backgroundColor: colors.borderSubtle,
-            color: colors.onSurfaceMuted,
+            backgroundColor: "var(--of-border-subtle)",
+            color: "var(--of-on-surface-muted)",
             fontSize: Math.max(10, Math.floor(size * 0.44)),
             fontWeight: 600,
           }}
@@ -131,8 +125,8 @@ export function AssigneeAvatar({
         size={size}
         src={user.avatar ?? undefined}
         style={{
-          backgroundColor: colors.internalContainer,
-          color: colors.onInternalContainer,
+          backgroundColor: "var(--of-internal-bg)",
+          color: "var(--of-internal-fg)",
           fontSize: Math.max(10, Math.floor(size * 0.44)),
           fontWeight: 600,
         }}
@@ -164,8 +158,8 @@ export function DueDateBadge({
         gap: 4,
         padding: overdue ? "1px 6px" : "0",
         borderRadius: orbitflowRadius.sm,
-        backgroundColor: overdue ? colors.errorContainer : "transparent",
-        color: overdue ? colors.onErrorContainer : colors.onSurfaceMuted,
+        backgroundColor: overdue ? "var(--of-error-bg)" : "transparent",
+        color: overdue ? "var(--of-error-fg)" : "var(--of-on-surface-muted)",
         fontSize: 12,
         fontWeight: overdue ? 600 : 400,
         lineHeight: "18px",

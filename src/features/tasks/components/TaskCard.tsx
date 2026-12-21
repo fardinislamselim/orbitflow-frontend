@@ -7,15 +7,12 @@ import {
 } from "@ant-design/icons";
 import type { DragEvent } from "react";
 import {
-  orbitflowColors,
   orbitflowMotion,
   orbitflowRadius,
   orbitflowSpacing,
 } from "@/theme/tokens";
 import type { Task } from "../types/tasks.types";
 import { AssigneeAvatar, DueDateBadge, TaskPriorityBadge } from "./TaskBadges";
-
-const colors = orbitflowColors.light;
 
 interface TaskCardProps {
   task: Task;
@@ -41,8 +38,8 @@ export function TaskCard({ task, onSelect, onDragStart }: TaskCardProps) {
         width: "100%",
         textAlign: "left",
         cursor: "pointer",
-        backgroundColor: colors.surfaceCard,
-        border: `1px solid ${colors.border}`,
+        backgroundColor: "var(--of-surface-card)",
+        border: "1px solid var(--of-border)",
         borderRadius: orbitflowRadius.md,
         padding: orbitflowSpacing.gutterMd,
         display: "flex",
@@ -69,8 +66,8 @@ export function TaskCard({ task, onSelect, onDragStart }: TaskCardProps) {
                 style={{
                   padding: "1px 6px",
                   borderRadius: orbitflowRadius.sm,
-                  backgroundColor: colors.borderSubtle,
-                  color: colors.onSurfaceSecondary,
+                  backgroundColor: "var(--of-border-subtle)",
+                  color: "var(--of-on-surface-secondary)",
                   fontSize: 11,
                   fontWeight: 500,
                 }}
@@ -84,7 +81,7 @@ export function TaskCard({ task, onSelect, onDragStart }: TaskCardProps) {
 
       <div
         style={{
-          color: colors.onSurfaceCard,
+          color: "var(--of-on-surface)",
           fontSize: 14,
           fontWeight: 600,
           lineHeight: "20px",
@@ -108,7 +105,7 @@ export function TaskCard({ task, onSelect, onDragStart }: TaskCardProps) {
             display: "flex",
             alignItems: "center",
             gap: 10,
-            color: colors.onSurfaceMuted,
+            color: "var(--of-on-surface-muted)",
             fontSize: 12,
           }}
         >

@@ -180,6 +180,7 @@ export function TaskKanbanBoard({
       payload: {
         status: targetStatus,
         position: nextPosition,
+        version: draggedTask.version,
         expectedUpdatedAt: draggedTask.updatedAt,
       },
     });

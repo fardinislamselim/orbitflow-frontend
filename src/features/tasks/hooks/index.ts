@@ -5,6 +5,20 @@ export {
   useUpdateSubTask,
 } from "./use-subtask-mutations";
 export {
+  useAddTaskDependency,
+  useCreateComment,
+  useDeleteAttachment,
+  useDeleteComment,
+  useProjectMembersForMention,
+  useProjectSocketRoom,
+  useRemoveTaskDependency,
+  useTaskAttachments,
+  useTaskComments,
+  useToggleCommentVisibility,
+  useUpdateComment,
+  useUploadTaskAttachment,
+} from "./use-task-depth";
+export {
   useAssignTask,
   useCreateTask,
   useDeleteTask,

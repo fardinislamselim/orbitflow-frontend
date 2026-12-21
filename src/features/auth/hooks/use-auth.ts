@@ -36,8 +36,6 @@ function syncSessionFromResponse(
       ? payload.user
       : undefined;
 
-  const accessToken =
-    "accessToken" in payload ? payload.accessToken : undefined;
   const orgId =
     "organizationId" in payload
       ? (payload.organizationId ?? user?.organizationId)
@@ -45,8 +43,8 @@ function syncSessionFromResponse(
         ? payload.organization.id
         : user?.organizationId;
 
-  if (accessToken || orgId) {
-    persistAuthSession(accessToken, orgId);
+  if (orgId) {
+    persistAuthSession(orgId);
   }
 
   if (user) {

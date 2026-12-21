@@ -41,6 +41,7 @@ import {
   type TaskUserSummary,
 } from "../types/tasks.types";
 import { SubTaskChecklist } from "./SubTaskChecklist";
+import { TaskAttachmentsSection } from "./TaskAttachmentsSection";
 import {
   AssigneeAvatar,
   formatShortDate,
@@ -48,6 +49,8 @@ import {
   TaskPriorityBadge,
   TaskStatusBadge,
 } from "./TaskBadges";
+import { TaskCommentsSection } from "./TaskCommentsSection";
+import { TaskDependenciesSection } from "./TaskDependenciesSection";
 
 const { Title, Text, Paragraph } = Typography;
 const colors = orbitflowColors.light;
@@ -268,8 +271,19 @@ export function TaskDetailDrawer({
 
             <SubTaskChecklist taskId={task.id} subtasks={task.subtasks ?? []} />
 
-            {commentsSlot?.(task)}
-            {attachmentsSlot?.(task)}
+            {commentsSlot ? (
+              commentsSlot(task)
+            ) : (
+              <TaskCommentsSection
+                taskId={task.id}
+                projectId={task.projectId}
+              />
+            )}
+            {attachmentsSlot ? (
+              attachmentsSlot(task)
+            ) : (
+              <TaskAttachmentsSection taskId={task.id} />
+            )}
           </div>
 
           {/* Right Metadata Sidebar */}
@@ -297,6 +311,7 @@ export function TaskDetailDrawer({
                     payload: {
                       status: nextStatus,
                       position: 0,
+                      version: task.version,
                       expectedUpdatedAt: task.updatedAt,
                     },
                   })
@@ -320,6 +335,7 @@ export function TaskDetailDrawer({
                     taskId: task.id,
                     payload: {
                       priority: nextPriority,
+                      version: task.version,
                       expectedUpdatedAt: task.updatedAt,
                     },
                   })
@@ -423,40 +439,7 @@ export function TaskDetailDrawer({
               </div>
             )}
 
-            {task.dependencies && task.dependencies.length > 0 && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                <Text style={{ fontSize: 12, color: colors.onSurfaceMuted }}>
-                  Blocked by
-                </Text>
-                <div
-                  style={{ display: "flex", flexDirection: "column", gap: 6 }}
-                >
-                  {task.dependencies.map((dep) => (
-                    <div
-                      key={dep.id}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 6,
-                        padding: "4px 8px",
-                        borderRadius: orbitflowRadius.sm,
-                        backgroundColor: colors.warningContainer,
-                        color: colors.onWarningContainer,
-                        fontSize: 12,
-                        fontWeight: 500,
-                      }}
-                    >
-                      <LinkOutlined style={{ fontSize: 11 }} />
-                      <span
-                        style={{ overflow: "hidden", textOverflow: "ellipsis" }}
-                      >
-                        {dep.dependsOnTask?.title ?? dep.dependsOnTaskId}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+            <TaskDependenciesSection task={task} />
 
             <Divider style={{ margin: "4px 0" }} />
 

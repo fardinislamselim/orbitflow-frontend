@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { EmptyState } from "@/components/ui";
+import { AuditLogsTable } from "@/features/audit-logs/components/AuditLogsTable";
 
 export const metadata: Metadata = {
   title: "Audit Logs | OrbitFlow",
@@ -7,10 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function SettingsAuditLogsPage() {
-  return (
-    <EmptyState
-      title="Organization Audit Logs"
-      description="Track role changes, member invitations, and workspace activity across your organization."
-    />
-  );
+  return <AuditLogsTable />;
 }

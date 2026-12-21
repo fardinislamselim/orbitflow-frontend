@@ -44,6 +44,10 @@ export const queryKeys = {
       [...queryKeys.tasks.lists(), filters ?? {}] as const,
     details: () => [...queryKeys.tasks.all, "detail"] as const,
     detail: (taskId: string) => [...queryKeys.tasks.details(), taskId] as const,
+    comments: (taskId: string) =>
+      [...queryKeys.tasks.detail(taskId), "comments"] as const,
+    attachments: (taskId: string) =>
+      [...queryKeys.tasks.detail(taskId), "attachments"] as const,
   },
   deliverables: {
     all: ["deliverables"] as const,
@@ -68,5 +72,14 @@ export const queryKeys = {
       [...queryKeys.notifications.lists(), filters ?? {}] as const,
     unreadCount: () =>
       [...queryKeys.notifications.all, "unread-count"] as const,
+  },
+  analytics: {
+    all: ["analytics"] as const,
+    overview: (orgId: string | null, filters?: QueryFilters) =>
+      [...queryKeys.analytics.all, "overview", orgId ?? "none", filters ?? {}] as const,
+    workload: (orgId: string | null, filters?: QueryFilters) =>
+      [...queryKeys.analytics.all, "workload", orgId ?? "none", filters ?? {}] as const,
+    approvalTime: (orgId: string | null, filters?: QueryFilters) =>
+      [...queryKeys.analytics.all, "approval-time", orgId ?? "none", filters ?? {}] as const,
   },
 } as const;

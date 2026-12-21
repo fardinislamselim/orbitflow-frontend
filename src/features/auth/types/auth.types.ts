@@ -100,6 +100,9 @@ export interface InvitationVerificationResponse {
     name: string;
     email: string;
   };
+  organizationName?: string;
+  inviterName?: string | null;
+  userExists?: boolean;
   accountExists: boolean;
 }
 

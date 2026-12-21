@@ -2,12 +2,14 @@ import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 export interface UiState {
   sidebarCollapsed: boolean;
+  mobileSidebarOpen: boolean;
   activeOrgId: string | null;
   activeWorkspaceId: string | null;
 }
 
 const initialState: UiState = {
   sidebarCollapsed: false,
+  mobileSidebarOpen: false,
   activeOrgId: null,
   activeWorkspaceId: null,
 };
@@ -21,6 +23,9 @@ export const uiSlice = createSlice({
     },
     setSidebarCollapsed(state, action: PayloadAction<boolean>) {
       state.sidebarCollapsed = action.payload;
+    },
+    setMobileSidebarOpen(state, action: PayloadAction<boolean>) {
+      state.mobileSidebarOpen = action.payload;
     },
     setActiveOrgId(state, action: PayloadAction<string | null>) {
       state.activeOrgId = action.payload;
@@ -40,6 +45,7 @@ export const uiSlice = createSlice({
 export const {
   toggleSidebar,
   setSidebarCollapsed,
+  setMobileSidebarOpen,
   setActiveOrgId,
   setActiveWorkspaceId,
   resetUiState,
@@ -47,6 +53,9 @@ export const {
 
 export const selectSidebarCollapsed = (state: { ui: UiState }): boolean =>
   state.ui.sidebarCollapsed;
+
+export const selectMobileSidebarOpen = (state: { ui: UiState }): boolean =>
+  state.ui.mobileSidebarOpen;
 
 export const selectActiveOrgId = (state: { ui: UiState }): string | null =>
   state.ui.activeOrgId;

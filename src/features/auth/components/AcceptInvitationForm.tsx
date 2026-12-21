@@ -1,11 +1,13 @@
 "use client";
 
-import { TeamOutlined } from "@ant-design/icons";
+import { ExclamationCircleOutlined, TeamOutlined } from "@ant-design/icons";
 import { useForm } from "@tanstack/react-form";
-import { Alert, App, Flex, Input, Skeleton, Typography } from "antd";
+import { Alert, App, Flex, Input, Typography } from "antd";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { AppButton, StatusBadge } from "@/components/ui";
+import { AppButton, LoadingSkeleton, StatusBadge } from "@/components/ui";
+import { getDefaultHomeForRole } from "@/constants/routes";
 import { parseApiError } from "@/lib/api/client";
 import { setActiveOrgId, useAppDispatch } from "@/store";
 import { orbitflowRadius, orbitflowSpacing } from "@/theme/tokens";
@@ -29,6 +31,43 @@ interface AcceptInvitationFormProps {
   organizationName?: string;
 }
 
+interface OfetchLikeError {
+  data?: {
+    message?: string;
+    error?: { message?: string };
+  };
+  response?: {
+    _data?: {
+      message?: string;
+      error?: { message?: string };
+    };
+  };
+  message?: string;
+}
+
+function extractInvitationErrorMessage(error: unknown): string {
+  if (error && typeof error === "object") {
+    const err = error as OfetchLikeError;
+    const nested =
+      err?.data?.error?.message ??
+      err?.response?._data?.error?.message ??
+      err?.data?.message ??
+      err?.response?._data?.message;
+    if (typeof nested === "string" && nested.trim().length > 0) {
+      return nested.trim();
+    }
+  }
+  const parsed = parseApiError(error);
+  if (
+    parsed.message &&
+    !parsed.message.startsWith("[GET]") &&
+    !parsed.message.startsWith("[POST]")
+  ) {
+    return parsed.message;
+  }
+  return "This invitation link is invalid or has been revoked.";
+}
+
 export function AcceptInvitationForm({
   token,
   email: initialEmail,
@@ -44,8 +83,13 @@ export function AcceptInvitationForm({
 
   const invitation = verifyQuery.data;
   const resolvedEmail = invitation?.email ?? initialEmail;
-  const resolvedOrgName = invitation?.organization?.name ?? initialOrgName;
-  const accountExists = invitation?.accountExists ?? false;
+  const resolvedOrgName =
+    invitation?.organizationName ??
+    invitation?.organization?.name ??
+    initialOrgName;
+  const userExists = Boolean(
+    invitation?.userExists ?? invitation?.accountExists,
+  );
 
   const defaultValues: AcceptInvitationFormValues = {
     fullName: "",
@@ -78,7 +122,7 @@ export function AcceptInvitationForm({
           dispatch(setActiveOrgId(orgId));
         }
         message.success("Invitation accepted! Welcome to OrbitFlow.");
-        router.push("/dashboard");
+        router.push(getDefaultHomeForRole(invitation?.role));
       } catch (error) {
         setServerError(parseApiError(error).message);
       }
@@ -99,21 +143,67 @@ export function AcceptInvitationForm({
         dispatch(setActiveOrgId(orgId));
       }
       message.success("Invitation accepted! Welcome to OrbitFlow.");
-      router.push("/dashboard");
+      router.push(getDefaultHomeForRole(invitation?.role));
     } catch (error) {
       setServerError(parseApiError(error).message);
     }
   };
 
+  const verifyErrorMessage = verifyQuery.error
+    ? extractInvitationErrorMessage(verifyQuery.error)
+    : null;
+  const isInvalidOrMissing =
+    !token ||
+    verifyQuery.isError ||
+    (!verifyQuery.isLoading && !verifyQuery.isPending && !invitation);
+
+  if (verifyQuery.isLoading || (Boolean(token) && verifyQuery.isPending)) {
+    return (
+      <AuthCardLayout
+        title="Accept workspace invitation"
+        subtitle="Verifying your invitation link..."
+        icon={<TeamOutlined />}
+        iconVariant="tinted"
+      >
+        <LoadingSkeleton variant="card" rows={4} />
+      </AuthCardLayout>
+    );
+  }
+
+  if (isInvalidOrMissing) {
+    return (
+      <AuthCardLayout
+        title="Invitation unavailable"
+        subtitle="We could not validate this invitation link."
+        icon={<ExclamationCircleOutlined />}
+        iconVariant="tinted"
+      >
+        <Flex vertical gap={orbitflowSpacing.gutterMd}>
+          <Alert
+            type="error"
+            showIcon
+            title={
+              !token
+                ? "Invitation token was not found in the URL. Please check the link from your email."
+                : (verifyErrorMessage ??
+                  "This invitation link is invalid or has been revoked.")
+            }
+          />
+          <Link href="/login" style={{ width: "100%" }}>
+            <AppButton variant="primary" size="large" block>
+              Back to Login
+            </AppButton>
+          </Link>
+        </Flex>
+      </AuthCardLayout>
+    );
+  }
+
   const subtitle = resolvedOrgName
-    ? accountExists
+    ? userExists
       ? `You've been invited to join ${resolvedOrgName}.`
       : `Complete your profile to join ${resolvedOrgName}.`
     : "Accept your workspace invitation on OrbitFlow.";
-
-  const verifyError = verifyQuery.error
-    ? parseApiError(verifyQuery.error).message
-    : null;
 
   return (
     <AuthCardLayout
@@ -124,218 +214,236 @@ export function AcceptInvitationForm({
       showBackToLogin
     >
       <Flex vertical gap={orbitflowSpacing.gutterMd}>
-        {!token && (
-          <Alert
-            type="warning"
-            showIcon
-            title="Invitation token was not found in the URL."
-          />
-        )}
+            {serverError && (
+              <Alert
+                type="error"
+                showIcon
+                title={serverError}
+                closable
+                onClose={() => setServerError(null)}
+              />
+            )}
 
-        {verifyError && (
-          <Alert type="error" showIcon title={verifyError} />
-        )}
+            {userExists && invitation ? (
+              <Flex vertical gap={orbitflowSpacing.gutterMd}>
+                <div
+                  style={{
+                    padding: orbitflowSpacing.gutterMd,
+                    borderRadius: orbitflowRadius.md,
+                    backgroundColor: "var(--of-surface)",
+                    border: "1px solid var(--of-border)",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: orbitflowSpacing.gutterSm,
+                  }}
+                >
+                  <Flex justify="space-between" align="center">
+                    <Text
+                      style={{
+                        fontSize: 13,
+                        color: "var(--of-on-surface-muted)",
+                      }}
+                    >
+                      Organization
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 14,
+                        fontWeight: 600,
+                        color: "var(--of-on-surface)",
+                      }}
+                    >
+                      {resolvedOrgName}
+                    </Text>
+                  </Flex>
+                  <Flex justify="space-between" align="center">
+                    <Text
+                      style={{
+                        fontSize: 13,
+                        color: "var(--of-on-surface-muted)",
+                      }}
+                    >
+                      Email
+                    </Text>
+                    <Text
+                      style={{ fontSize: 14, color: "var(--of-on-surface)" }}
+                    >
+                      {invitation.email}
+                    </Text>
+                  </Flex>
+                  <Flex justify="space-between" align="center">
+                    <Text
+                      style={{
+                        fontSize: 13,
+                        color: "var(--of-on-surface-muted)",
+                      }}
+                    >
+                      Assigned Role
+                    </Text>
+                    <StatusBadge status="INTERNAL" label={invitation.role} />
+                  </Flex>
+                  {invitation.workspace && (
+                    <Flex justify="space-between" align="center">
+                      <Text
+                        style={{
+                          fontSize: 13,
+                          color: "var(--of-on-surface-muted)",
+                        }}
+                      >
+                        Workspace
+                      </Text>
+                      <Text
+                        style={{ fontSize: 14, color: "var(--of-on-surface)" }}
+                      >
+                        {invitation.workspace.name}
+                      </Text>
+                    </Flex>
+                  )}
+                </div>
 
-        {serverError && (
-          <Alert
-            type="error"
-            showIcon
-            title={serverError}
-            closable
-            onClose={() => setServerError(null)}
-          />
-        )}
-
-        {verifyQuery.isLoading ? (
-          <Flex vertical gap={orbitflowSpacing.gutterSm}>
-            <Skeleton active paragraph={{ rows: 3 }} />
-          </Flex>
-        ) : accountExists && invitation ? (
-          <Flex vertical gap={orbitflowSpacing.gutterMd}>
-            <div
-              style={{
-                padding: orbitflowSpacing.gutterMd,
-                borderRadius: orbitflowRadius.md,
-                backgroundColor: "var(--of-surface)",
-                border: "1px solid var(--of-border)",
-                display: "flex",
-                flexDirection: "column",
-                gap: orbitflowSpacing.gutterSm,
-              }}
-            >
-              <Flex justify="space-between" align="center">
-                <Text style={{ fontSize: 13, color: "var(--of-on-surface-muted)" }}>
-                  Organization
-                </Text>
-                <Text style={{ fontSize: 14, fontWeight: 600, color: "var(--of-on-surface)" }}>
-                  {invitation.organization.name}
-                </Text>
+                <AppButton
+                  variant="primary"
+                  size="large"
+                  block
+                  loading={acceptMutation.isPending}
+                  onClick={() => void handleExistingAccountAccept()}
+                  style={{
+                    height: 40,
+                    borderRadius: orbitflowRadius.sm,
+                  }}
+                >
+                  Accept Invitation
+                </AppButton>
               </Flex>
-              <Flex justify="space-between" align="center">
-                <Text style={{ fontSize: 13, color: "var(--of-on-surface-muted)" }}>
-                  Email
-                </Text>
-                <Text style={{ fontSize: 14, color: "var(--of-on-surface)" }}>
-                  {invitation.email}
-                </Text>
-              </Flex>
-              <Flex justify="space-between" align="center">
-                <Text style={{ fontSize: 13, color: "var(--of-on-surface-muted)" }}>
-                  Assigned Role
-                </Text>
-                <StatusBadge status="INTERNAL" label={invitation.role} />
-              </Flex>
-              {invitation.workspace && (
-                <Flex justify="space-between" align="center">
-                  <Text style={{ fontSize: 13, color: "var(--of-on-surface-muted)" }}>
-                    Workspace
-                  </Text>
-                  <Text style={{ fontSize: 14, color: "var(--of-on-surface)" }}>
-                    {invitation.workspace.name}
-                  </Text>
-                </Flex>
-              )}
-            </div>
-
-            <AppButton
-              variant="primary"
-              size="large"
-              block
-              loading={acceptMutation.isPending}
-              disabled={!token || Boolean(verifyError)}
-              onClick={() => void handleExistingAccountAccept()}
-              style={{
-                height: 40,
-                borderRadius: orbitflowRadius.sm,
-              }}
-            >
-              Accept Invitation &amp; Join
-            </AppButton>
-          </Flex>
-        ) : (
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              void form.handleSubmit();
-            }}
-            noValidate
-          >
-            <Flex vertical gap={orbitflowSpacing.gutterMd}>
-              {resolvedEmail && (
-                <AuthFormField label="Invited Email" htmlFor="invited-email">
-                  <Input
-                    id="invited-email"
-                    size="large"
-                    value={resolvedEmail}
-                    disabled
-                  />
-                </AuthFormField>
-              )}
-
-              <form.Field name="fullName">
-                {(field) => (
-                  <AuthFormField
-                    label="Full Name"
-                    htmlFor={field.name}
-                    errors={field.state.meta.errors}
-                  >
-                    <Input
-                      id={field.name}
-                      size="large"
-                      autoComplete="name"
-                      placeholder="Alex Rivera"
-                      value={field.state.value}
-                      onChange={(event) =>
-                        field.handleChange(event.target.value)
-                      }
-                      onBlur={field.handleBlur}
-                      status={
-                        field.state.meta.errors.length > 0 ? "error" : undefined
-                      }
-                    />
-                  </AuthFormField>
-                )}
-              </form.Field>
-
-              <form.Field name="password">
-                {(field) => (
-                  <AuthFormField
-                    label="Password"
-                    htmlFor={field.name}
-                    errors={field.state.meta.errors}
-                    extra={
-                      <PasswordStrengthMeter
-                        password={field.state.value}
-                        helperText="Use 8+ chars with upper, lower, number & symbol"
-                      />
-                    }
-                  >
-                    <Input.Password
-                      id={field.name}
-                      size="large"
-                      autoComplete="new-password"
-                      placeholder="Create a password"
-                      value={field.state.value}
-                      onChange={(event) =>
-                        field.handleChange(event.target.value)
-                      }
-                      onBlur={field.handleBlur}
-                      status={
-                        field.state.meta.errors.length > 0 ? "error" : undefined
-                      }
-                    />
-                  </AuthFormField>
-                )}
-              </form.Field>
-
-              <form.Field name="confirmPassword">
-                {(field) => (
-                  <AuthFormField
-                    label="Confirm Password"
-                    htmlFor={field.name}
-                    errors={field.state.meta.errors}
-                  >
-                    <Input.Password
-                      id={field.name}
-                      size="large"
-                      autoComplete="new-password"
-                      placeholder="Re-enter your password"
-                      value={field.state.value}
-                      onChange={(event) =>
-                        field.handleChange(event.target.value)
-                      }
-                      onBlur={field.handleBlur}
-                      status={
-                        field.state.meta.errors.length > 0 ? "error" : undefined
-                      }
-                    />
-                  </AuthFormField>
-                )}
-              </form.Field>
-
-              <form.Subscribe
-                selector={(state) => [state.isSubmitting] as const}
+            ) : (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  void form.handleSubmit();
+                }}
+                noValidate
               >
-                {([isSubmitting]) => (
-                  <AppButton
-                    variant="primary"
-                    htmlType="submit"
-                    size="large"
-                    block
-                    disabled={!token || Boolean(verifyError)}
-                    loading={isSubmitting || acceptMutation.isPending}
-                    style={{
-                      height: 40,
-                      marginTop: orbitflowSpacing.gutterXs,
-                      borderRadius: orbitflowRadius.sm,
-                    }}
+                <Flex vertical gap={orbitflowSpacing.gutterMd}>
+                  {resolvedEmail && (
+                    <AuthFormField label="Invited Email" htmlFor="invited-email">
+                      <Input
+                        id="invited-email"
+                        size="large"
+                        value={resolvedEmail}
+                        disabled
+                      />
+                    </AuthFormField>
+                  )}
+
+                  <form.Field name="fullName">
+                    {(field) => (
+                      <AuthFormField
+                        label="Full Name"
+                        htmlFor={field.name}
+                        errors={field.state.meta.errors}
+                      >
+                        <Input
+                          id={field.name}
+                          size="large"
+                          autoComplete="name"
+                          placeholder="Alex Rivera"
+                          value={field.state.value}
+                          onChange={(event) =>
+                            field.handleChange(event.target.value)
+                          }
+                          onBlur={field.handleBlur}
+                          status={
+                            field.state.meta.errors.length > 0
+                              ? "error"
+                              : undefined
+                          }
+                        />
+                      </AuthFormField>
+                    )}
+                  </form.Field>
+
+                  <form.Field name="password">
+                    {(field) => (
+                      <AuthFormField
+                        label="Password"
+                        htmlFor={field.name}
+                        errors={field.state.meta.errors}
+                        extra={
+                          <PasswordStrengthMeter
+                            password={field.state.value}
+                            helperText="Use 8+ chars with upper, lower, number & symbol"
+                          />
+                        }
+                      >
+                        <Input.Password
+                          id={field.name}
+                          size="large"
+                          autoComplete="new-password"
+                          placeholder="Create a password"
+                          value={field.state.value}
+                          onChange={(event) =>
+                            field.handleChange(event.target.value)
+                          }
+                          onBlur={field.handleBlur}
+                          status={
+                            field.state.meta.errors.length > 0
+                              ? "error"
+                              : undefined
+                          }
+                        />
+                      </AuthFormField>
+                    )}
+                  </form.Field>
+
+                  <form.Field name="confirmPassword">
+                    {(field) => (
+                      <AuthFormField
+                        label="Confirm Password"
+                        htmlFor={field.name}
+                        errors={field.state.meta.errors}
+                      >
+                        <Input.Password
+                          id={field.name}
+                          size="large"
+                          autoComplete="new-password"
+                          placeholder="Re-enter your password"
+                          value={field.state.value}
+                          onChange={(event) =>
+                            field.handleChange(event.target.value)
+                          }
+                          onBlur={field.handleBlur}
+                          status={
+                            field.state.meta.errors.length > 0
+                              ? "error"
+                              : undefined
+                          }
+                        />
+                      </AuthFormField>
+                    )}
+                  </form.Field>
+
+                  <form.Subscribe
+                    selector={(state) => [state.isSubmitting] as const}
                   >
-                    Accept Invitation
-                  </AppButton>
-                )}
-              </form.Subscribe>
-            </Flex>
+                    {([isSubmitting]) => (
+                      <AppButton
+                        variant="primary"
+                        htmlType="submit"
+                        size="large"
+                        block
+                        loading={isSubmitting || acceptMutation.isPending}
+                        style={{
+                          height: 40,
+                          marginTop: orbitflowSpacing.gutterXs,
+                          borderRadius: orbitflowRadius.sm,
+                        }}
+                      >
+                        Accept Invitation
+                      </AppButton>
+                    )}
+                  </form.Subscribe>
+                </Flex>
           </form>
         )}
       </Flex>

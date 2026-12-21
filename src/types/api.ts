@@ -29,7 +29,12 @@ export interface PaginatedResponse<T> {
 
 export interface ApiErrorPayload {
   success: false;
-  message: string;
+  statusCode?: number;
+  message?: string;
+  error?: {
+    code?: string;
+    message?: string;
+  };
   errors?: Array<{
     field?: string;
     message: string;

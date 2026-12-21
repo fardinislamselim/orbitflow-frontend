@@ -16,19 +16,12 @@ import type {
   VerifyResetOtpPayload,
 } from "../types/auth.types";
 
-const ACCESS_TOKEN_KEY = "orbitflow_access_token";
 const ORG_ID_KEY = "orbitflow_organization_id";
 const RESET_EMAIL_KEY = "orbitflow_reset_password_email";
 
-export function persistAuthSession(
-  accessToken?: string | null,
-  organizationId?: string | null,
-): void {
+export function persistAuthSession(organizationId?: string | null): void {
   if (typeof window === "undefined") return;
 
-  if (accessToken) {
-    window.localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-  }
   if (organizationId) {
     window.localStorage.setItem(ORG_ID_KEY, organizationId);
   }
@@ -36,7 +29,6 @@ export function persistAuthSession(
 
 export function clearAuthSession(): void {
   if (typeof window === "undefined") return;
-  window.localStorage.removeItem(ACCESS_TOKEN_KEY);
   window.localStorage.removeItem(ORG_ID_KEY);
 }
 

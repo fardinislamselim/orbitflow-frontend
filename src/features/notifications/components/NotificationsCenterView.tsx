@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckOutlined, DeleteOutlined } from "@ant-design/icons";
-import { App, Flex, Space, Typography } from "antd";
+import { Alert, App, Flex, Pagination, Space, Typography } from "antd";
 import { useEffect, useState } from "react";
 import {
   AppButton,
@@ -35,10 +35,12 @@ export function NotificationsCenterView() {
   const dispatch = useAppDispatch();
   const { message } = App.useApp();
   const [filter, setFilter] = useState<FilterTab>("ALL");
+  const [page, setPage] = useState(1);
   const [toDelete, setToDelete] = useState<NotificationItem | null>(null);
 
   const query = useNotificationsQuery({
     isRead: filter === "UNREAD" ? false : undefined,
+    page,
     limit: 50,
   });
 
@@ -47,7 +49,8 @@ export function NotificationsCenterView() {
   const deleteMutation = useDeleteNotificationMutation();
 
   const items = query.data?.data ?? [];
-  const unreadCount = query.data?.meta?.unreadCount ?? 0;
+  const meta = query.data?.meta;
+  const unreadCount = meta?.unreadCount ?? 0;
 
   useEffect(() => {
     if (typeof query.data?.meta?.unreadCount === "number") {
@@ -122,7 +125,10 @@ export function NotificationsCenterView() {
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setFilter(tab)}
+              onClick={() => {
+                setPage(1);
+                setFilter(tab);
+              }}
               style={{
                 padding: "4px 12px",
                 borderRadius: orbitflowRadius.sm,
@@ -146,6 +152,22 @@ export function NotificationsCenterView() {
 
       {query.isLoading ? (
         <LoadingSkeleton variant="table" rows={5} />
+      ) : query.isError ? (
+        <Alert
+          type="error"
+          showIcon
+          title="Failed to load notifications"
+          description={parseApiError(query.error).message}
+          action={
+            <AppButton
+              size="small"
+              variant="secondary"
+              onClick={() => void query.refetch()}
+            >
+              Retry
+            </AppButton>
+          }
+        />
       ) : items.length === 0 ? (
         <EmptyState
           title="No notifications"
@@ -237,6 +259,18 @@ export function NotificationsCenterView() {
           </Space>
         </AppCard>
       )}
+
+      {meta && meta.total > meta.limit ? (
+        <Flex justify="end">
+          <Pagination
+            current={meta.page}
+            pageSize={meta.limit}
+            total={meta.total}
+            showSizeChanger={false}
+            onChange={(nextPage) => setPage(nextPage)}
+          />
+        </Flex>
+      ) : null}
 
       <ConfirmModal
         open={Boolean(toDelete)}

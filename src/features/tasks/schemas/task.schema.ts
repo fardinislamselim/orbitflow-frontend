@@ -81,7 +81,6 @@ export const updateTaskSchema = z
 export const moveTaskSchema = z.object({
   status: taskStatusSchema,
   position: z.number().int().min(0, "Position cannot be negative"),
-  expectedUpdatedAt: z.string().optional(),
 });
 
 export const assignTaskSchema = z.object({

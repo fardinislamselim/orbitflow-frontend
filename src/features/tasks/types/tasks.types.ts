@@ -143,10 +143,8 @@ export interface TaskListFilters {
   sortBy?:
     | "position"
     | "createdAt"
-    | "updatedAt"
     | "dueDate"
-    | "priority"
-    | "title";
+    | "priority";
   sortOrder?: "asc" | "desc";
 }
 
@@ -176,14 +174,12 @@ export interface UpdateTaskPayload {
   position?: number;
   labelIds?: string[];
   version?: number;
-  expectedUpdatedAt?: string;
 }
 
 export interface MoveTaskPayload {
   status: TaskStatus;
   position: number;
   version?: number;
-  expectedUpdatedAt?: string;
 }
 
 export type CommentVisibility = "INTERNAL" | "CLIENT_VISIBLE";

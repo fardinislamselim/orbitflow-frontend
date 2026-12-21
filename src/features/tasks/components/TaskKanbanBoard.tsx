@@ -190,7 +190,6 @@ export function TaskKanbanBoard({
         status: targetStatus,
         position: nextPosition,
         version: draggedTask.version,
-        expectedUpdatedAt: draggedTask.updatedAt,
       },
     });
     setDraggedTask(null);

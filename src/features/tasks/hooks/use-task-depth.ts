@@ -46,11 +46,10 @@ export function useProjectMembersForMention(
   });
 }
 
-export function useTaskComments(taskId: string | null) {
+export function useTaskComments(taskId: string | null, page = 1, limit = 50) {
   return useQuery({
-    queryKey: queryKeys.tasks.comments(taskId ?? ""),
-    queryFn: () => tasksApi.getTaskComments(taskId ?? ""),
-    select: (res) => res.data ?? [],
+    queryKey: [...queryKeys.tasks.comments(taskId ?? ""), page, limit] as const,
+    queryFn: () => tasksApi.getTaskComments(taskId ?? "", page, limit),
     enabled: Boolean(taskId),
   });
 }
@@ -143,11 +142,14 @@ export function useDeleteComment(taskId: string) {
   });
 }
 
-export function useTaskAttachments(taskId: string | null) {
+export function useTaskAttachments(
+  taskId: string | null,
+  page = 1,
+  limit = 50,
+) {
   return useQuery({
-    queryKey: queryKeys.tasks.attachments(taskId ?? ""),
-    queryFn: () => tasksApi.getTaskAttachments(taskId ?? ""),
-    select: (res) => res.data ?? [],
+    queryKey: [...queryKeys.tasks.attachments(taskId ?? ""), page, limit] as const,
+    queryFn: () => tasksApi.getTaskAttachments(taskId ?? "", page, limit),
     enabled: Boolean(taskId),
   });
 }

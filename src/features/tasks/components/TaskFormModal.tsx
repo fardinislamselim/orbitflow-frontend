@@ -110,7 +110,7 @@ export function TaskFormModal({
             dueDate: parsed.dueDate
               ? new Date(parsed.dueDate).toISOString()
               : null,
-            expectedUpdatedAt: editingTask.updatedAt,
+            version: editingTask.version,
           },
         });
         onClose();

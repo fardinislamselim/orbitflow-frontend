@@ -312,7 +312,6 @@ export function TaskDetailDrawer({
                       status: nextStatus,
                       position: 0,
                       version: task.version,
-                      expectedUpdatedAt: task.updatedAt,
                     },
                   })
                 }
@@ -336,7 +335,6 @@ export function TaskDetailDrawer({
                     payload: {
                       priority: nextPriority,
                       version: task.version,
-                      expectedUpdatedAt: task.updatedAt,
                     },
                   })
                 }

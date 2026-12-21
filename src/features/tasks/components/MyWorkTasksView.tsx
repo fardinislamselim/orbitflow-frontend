@@ -17,6 +17,8 @@ import {
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useMemo, useState } from "react";
+import { LoadingSkeleton } from "@/components/ui";
+import { useMe } from "@/features/auth/hooks/use-auth";
 import {
   orbitflowColors,
   orbitflowRadius,
@@ -56,6 +58,9 @@ export function MyWorkTasksView({
   projectId,
   currentUserId,
 }: MyWorkTasksViewProps) {
+  const meQuery = useMe(!currentUserId);
+  const resolvedUserId = currentUserId ?? meQuery.data?.id;
+
   const [viewMode, setViewMode] = useState<ViewMode>("board");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<TaskStatus | undefined>(
@@ -70,17 +75,24 @@ export function MyWorkTasksView({
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
 
-  const tasksQuery = useTasks({
-    projectId,
-    assigneeId: currentUserId,
-    search: search.trim() || undefined,
-    status: statusFilter,
-    priority: priorityFilter,
-    page: viewMode === "list" ? page : 1,
-    limit: viewMode === "list" ? 20 : 100,
-    sortBy: "position",
-    sortOrder: "asc",
-  });
+  const tasksQuery = useTasks(
+    {
+      projectId,
+      assigneeId: resolvedUserId,
+      search: search.trim() || undefined,
+      status: statusFilter,
+      priority: priorityFilter,
+      page: viewMode === "list" ? page : 1,
+      limit: viewMode === "list" ? 20 : 100,
+      sortBy: "position",
+      sortOrder: "asc",
+    },
+    Boolean(resolvedUserId),
+  );
+
+  if (!resolvedUserId && meQuery.isLoading) {
+    return <LoadingSkeleton variant="page" rows={6} />;
+  }
 
   const tasks = tasksQuery.data?.data ?? [];
   const totalTasks = tasksQuery.data?.meta.total ?? tasks.length;
@@ -327,7 +339,8 @@ export function MyWorkTasksView({
       {viewMode === "board" ? (
         <TaskKanbanBoard
           projectId={projectId}
-          currentUserId={currentUserId}
+          currentUserId={resolvedUserId}
+          defaultOnlyMyTasks
           showHeaderAction={false}
         />
       ) : (

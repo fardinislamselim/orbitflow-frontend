@@ -100,6 +100,13 @@ export function SubmitDeliverableModal({
     },
   });
 
+  const handleClose = () => {
+    setSelectedFile(null);
+    setServerError(null);
+    form.reset();
+    onClose();
+  };
+
   const handleBeforeUpload = (file: RcFile) => {
     setSelectedFile(file);
     return false;
@@ -108,7 +115,7 @@ export function SubmitDeliverableModal({
   return (
     <Modal
       open={open}
-      onCancel={onClose}
+      onCancel={handleClose}
       title="Submit Deliverable"
       footer={null}
       centered
@@ -268,6 +275,11 @@ export function SubmitDeliverableModal({
                 {selectedFile ? selectedFile.name : "Select File to Upload"}
               </AppButton>
             </Upload>
+            {selectedFile ? (
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                Selected file: <Text strong>{selectedFile.name}</Text>
+              </Text>
+            ) : null}
           </Flex>
 
           {!selectedFile && (
@@ -307,7 +319,7 @@ export function SubmitDeliverableModal({
               borderTop: "1px solid var(--of-border-subtle)",
             }}
           >
-            <AppButton variant="secondary" onClick={onClose}>
+            <AppButton variant="secondary" onClick={handleClose}>
               Cancel
             </AppButton>
             <form.Subscribe selector={(s) => [s.isSubmitting] as const}>

@@ -79,6 +79,13 @@ export function UploadVersionModal({
     },
   });
 
+  const handleClose = () => {
+    setSelectedFile(null);
+    setServerError(null);
+    form.reset();
+    onClose();
+  };
+
   const handleBeforeUpload = (file: RcFile) => {
     setSelectedFile(file);
     return false;
@@ -87,7 +94,7 @@ export function UploadVersionModal({
   return (
     <Modal
       open={open}
-      onCancel={onClose}
+      onCancel={handleClose}
       title={`Submit New Version — ${deliverableTitle}`}
       footer={null}
       centered
@@ -198,7 +205,7 @@ export function UploadVersionModal({
               borderTop: "1px solid var(--of-border-subtle)",
             }}
           >
-            <AppButton variant="secondary" onClick={onClose}>
+            <AppButton variant="secondary" onClick={handleClose}>
               Cancel
             </AppButton>
             <form.Subscribe selector={(s) => [s.isSubmitting] as const}>

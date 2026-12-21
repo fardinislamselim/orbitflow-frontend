@@ -39,6 +39,7 @@ const colors = orbitflowColors.light;
 interface TaskKanbanBoardProps {
   projectId?: string;
   currentUserId?: string;
+  defaultOnlyMyTasks?: boolean;
   availableAssignees?: TaskUserSummary[];
   showHeaderAction?: boolean;
   commentsSlot?: (task: Task) => ReactNode;
@@ -48,6 +49,7 @@ interface TaskKanbanBoardProps {
 export function TaskKanbanBoard({
   projectId,
   currentUserId,
+  defaultOnlyMyTasks = false,
   availableAssignees = [],
   showHeaderAction = true,
   commentsSlot,
@@ -60,7 +62,7 @@ export function TaskKanbanBoard({
   const [assigneeFilter, setAssigneeFilter] = useState<string | undefined>(
     undefined,
   );
-  const [onlyMyTasks, setOnlyMyTasks] = useState(false);
+  const [onlyMyTasks, setOnlyMyTasks] = useState(defaultOnlyMyTasks);
 
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -91,7 +93,10 @@ export function TaskKanbanBoard({
     queryFilters,
     Boolean(projectId),
   );
-  const allTasksQuery = useTasks(queryFilters, !projectId);
+  const allTasksQuery = useTasks(
+    queryFilters,
+    !projectId && (!defaultOnlyMyTasks || Boolean(currentUserId)),
+  );
   const activeQuery = projectId ? projectTasksQuery : allTasksQuery;
 
   const moveTaskMutation = useMoveTask();

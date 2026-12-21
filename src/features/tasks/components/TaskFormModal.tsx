@@ -2,6 +2,7 @@
 
 import { useForm } from "@tanstack/react-form";
 import { Button, Input, Modal, Select, Space, Typography } from "antd";
+import { useEffect } from "react";
 import { orbitflowColors, orbitflowSpacing } from "@/theme/tokens";
 import { useCreateTask, useUpdateTask } from "../hooks";
 import {
@@ -137,11 +138,31 @@ export function TaskFormModal({
   const isSubmitting =
     createTaskMutation.isPending || updateTaskMutation.isPending;
 
+  useEffect(() => {
+    if (!open) return;
+    form.setFieldValue("projectId", editingTask?.projectId ?? projectId ?? "");
+    form.setFieldValue("title", editingTask?.title ?? "");
+    form.setFieldValue("description", editingTask?.description ?? "");
+    form.setFieldValue("status", editingTask?.status ?? defaultStatus);
+    form.setFieldValue(
+      "priority",
+      (editingTask?.priority ?? "MEDIUM") as TaskPriority,
+    );
+    form.setFieldValue("assigneeId", editingTask?.assigneeId ?? "");
+    form.setFieldValue("startDate", toDateInputValue(editingTask?.startDate));
+    form.setFieldValue("dueDate", toDateInputValue(editingTask?.dueDate));
+  }, [open, editingTask, projectId, defaultStatus, form]);
+
+  const handleClose = () => {
+    form.reset();
+    onClose();
+  };
+
   return (
     <Modal
       open={open}
       title={isEditing ? "Edit Task" : "Create New Task"}
-      onCancel={onClose}
+      onCancel={handleClose}
       footer={null}
       destroyOnHidden
       width={560}
@@ -419,7 +440,7 @@ export function TaskFormModal({
           }}
         >
           <Space>
-            <Button onClick={onClose} disabled={isSubmitting}>
+            <Button onClick={handleClose} disabled={isSubmitting}>
               Cancel
             </Button>
             <Button type="primary" htmlType="submit" loading={isSubmitting}>

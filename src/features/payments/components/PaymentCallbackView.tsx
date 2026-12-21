@@ -8,6 +8,7 @@ import {
 import { Flex, Typography } from "antd";
 import Link from "next/link";
 import { AppButton, LoadingSkeleton, StatusBadge } from "@/components/ui";
+import { parseApiError } from "@/lib/api/client";
 import { orbitflowRadius, orbitflowSpacing } from "@/theme/tokens";
 import { useVerifyPaymentSessionQuery } from "../hooks/use-payments";
 
@@ -26,8 +27,72 @@ export function PaymentCallbackView({
     variant === "success" ? sessionId : undefined,
   );
 
-  if (variant === "success" && sessionId && verifyQuery.isLoading) {
-    return <LoadingSkeleton variant="card" rows={4} />;
+  if (variant === "success") {
+    if (sessionId && (verifyQuery.isLoading || verifyQuery.isFetching)) {
+      return <LoadingSkeleton variant="card" rows={4} />;
+    }
+
+    const isVerified = Boolean(verifyQuery.data?.verified);
+    if (!sessionId || verifyQuery.isError || !isVerified) {
+      const errorMessage = !sessionId
+        ? "Missing payment session ID. Unable to verify checkout."
+        : verifyQuery.isError
+          ? parseApiError(verifyQuery.error).message
+          : "Payment session could not be verified.";
+
+      return (
+        <Flex
+          vertical
+          align="center"
+          gap={orbitflowSpacing.gutterMd}
+          style={{ textAlign: "center" }}
+        >
+          <div
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: orbitflowRadius.md,
+              backgroundColor: "var(--of-error-bg)",
+              color: "var(--of-error-fg)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: 22,
+            }}
+          >
+            <CloseCircleOutlined />
+          </div>
+
+          <StatusBadge status="OVERDUE" label="PAYMENT_UNVERIFIED" />
+
+          <Flex vertical gap={4}>
+            <Title
+              level={3}
+              style={{ margin: 0, color: "var(--of-on-surface)" }}
+            >
+              Verification Failed
+            </Title>
+            <Text style={{ color: "var(--of-on-surface-secondary)" }}>
+              {errorMessage}
+            </Text>
+          </Flex>
+
+          <Flex gap={orbitflowSpacing.gutterSm} wrap="wrap" justify="center">
+            {sessionId ? (
+              <AppButton
+                variant="primary"
+                onClick={() => void verifyQuery.refetch()}
+              >
+                Retry Verification
+              </AppButton>
+            ) : null}
+            <Link href="/settings/billing">
+              <AppButton variant="secondary">Go to Billing</AppButton>
+            </Link>
+          </Flex>
+        </Flex>
+      );
+    }
   }
 
   const config =

@@ -91,7 +91,7 @@ export function TaskDetailDrawer({
   const handleCopyLink = async () => {
     if (!task || typeof window === "undefined") return;
     try {
-      const url = `${window.location.origin}${window.location.pathname}?taskId=${task.id}`;
+      const url = `${window.location.origin}/projects/${task.projectId}/tasks/${task.id}`;
       await navigator.clipboard.writeText(url);
       message.success("Task link copied to clipboard");
     } catch {

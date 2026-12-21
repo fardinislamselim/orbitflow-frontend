@@ -24,7 +24,23 @@ import { OtpCodeInput } from "./OtpCodeInput";
 
 const { Text } = Typography;
 
-const OTP_VALIDITY_SECONDS = 10 * 60;
+const OTP_VALIDITY_SECONDS = 5 * 60;
+const EXPIRY_STORAGE_PREFIX = "orbitflow_reset_otp_expiry:";
+
+function getOrCreateExpiryMs(emailKey: string): number {
+  if (typeof window === "undefined") {
+    return Date.now() + OTP_VALIDITY_SECONDS * 1000;
+  }
+  const storageKey = `${EXPIRY_STORAGE_PREFIX}${emailKey}`;
+  const raw = window.sessionStorage.getItem(storageKey);
+  const parsed = raw ? Number(raw) : NaN;
+  if (Number.isFinite(parsed) && parsed > Date.now()) {
+    return parsed;
+  }
+  const nextExpiry = Date.now() + OTP_VALIDITY_SECONDS * 1000;
+  window.sessionStorage.setItem(storageKey, String(nextExpiry));
+  return nextExpiry;
+}
 
 function formatCountdown(seconds: number): string {
   const mins = Math.floor(seconds / 60);
@@ -59,12 +75,19 @@ export function VerifyResetOtpForm({ email }: VerifyResetOtpFormProps) {
   }, [email]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
+    const emailKey = (resolvedEmail ?? "default").toLowerCase();
+    const expiryMs = getOrCreateExpiryMs(emailKey);
+
+    const updateRemaining = () => {
+      const remaining = Math.max(0, Math.ceil((expiryMs - Date.now()) / 1000));
+      setSecondsLeft(remaining);
+    };
+
+    updateRemaining();
+    const timer = window.setInterval(updateRemaining, 1000);
 
     return () => window.clearInterval(timer);
-  }, []);
+  }, [resolvedEmail]);
 
   const defaultValues: VerifyEmailFormValues = {
     otp: "",

@@ -69,8 +69,21 @@ export function TaskTimelineView({ projectId }: TaskTimelineViewProps) {
         undated.push(task);
         continue;
       }
-      const startMs = startOfDayUtc(new Date(startRaw));
-      const endMs = Math.max(startMs, startOfDayUtc(new Date(endRaw)));
+      const parsedStart = new Date(startRaw);
+      const parsedEnd = new Date(endRaw);
+      if (
+        !Number.isFinite(parsedStart.getTime()) ||
+        !Number.isFinite(parsedEnd.getTime())
+      ) {
+        undated.push(task);
+        continue;
+      }
+      const startMs = startOfDayUtc(parsedStart);
+      const endMs = Math.max(startMs, startOfDayUtc(parsedEnd));
+      if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) {
+        undated.push(task);
+        continue;
+      }
       dated.push({ task, startMs, endMs });
     }
 

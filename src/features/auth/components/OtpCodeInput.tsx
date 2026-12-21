@@ -2,7 +2,7 @@
 
 import type { InputRef } from "antd";
 import { Flex, Input } from "antd";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { orbitflowRadius } from "@/theme/tokens";
 
 interface OtpCodeInputProps {
@@ -13,8 +13,6 @@ interface OtpCodeInputProps {
   length?: number;
 }
 
-const DIGIT_INDICES = [0, 1, 2, 3, 4, 5] as const;
-
 export function OtpCodeInput({
   value,
   onChange,
@@ -23,17 +21,34 @@ export function OtpCodeInput({
   length = 6,
 }: OtpCodeInputProps) {
   const inputRefs = useRef<Array<InputRef | null>>([]);
-  const digits = DIGIT_INDICES.slice(0, length).map((idx) => value[idx] ?? "");
+  const [slots, setSlots] = useState<string[]>(() =>
+    Array.from({ length }, (_, idx) => value[idx] ?? ""),
+  );
+
+  // Sync external resets or full pre-filled values without collapsing mid-edit empty slots
+  useEffect(() => {
+    const joined = slots.join("");
+    if (value === "" && joined !== "") {
+      setSlots(Array.from({ length }, () => ""));
+    } else if (value.length === length && value !== joined) {
+      setSlots(Array.from({ length }, (_, idx) => value[idx] ?? ""));
+    }
+  }, [value, length, slots]);
 
   const focusIndex = (index: number) => {
     const clamped = Math.max(0, Math.min(length - 1, index));
     inputRefs.current[clamped]?.focus();
   };
 
+  const commitSlots = (nextSlots: string[]) => {
+    setSlots(nextSlots);
+    onChange(nextSlots.join(""));
+  };
+
   const updateDigit = (index: number, char: string) => {
-    const nextDigits = [...digits];
-    nextDigits[index] = char;
-    onChange(nextDigits.join(""));
+    const nextSlots = [...slots];
+    nextSlots[index] = char;
+    commitSlots(nextSlots);
   };
 
   const handleChange = (index: number, raw: string) => {
@@ -44,11 +59,11 @@ export function OtpCodeInput({
     }
 
     if (cleaned.length > 1) {
-      const nextDigits = [...digits];
+      const nextSlots = [...slots];
       for (let i = 0; i < cleaned.length && index + i < length; i += 1) {
-        nextDigits[index + i] = cleaned[i] ?? "";
+        nextSlots[index + i] = cleaned[i] ?? "";
       }
-      onChange(nextDigits.join(""));
+      commitSlots(nextSlots);
       focusIndex(Math.min(length - 1, index + cleaned.length));
       return;
     }
@@ -64,7 +79,7 @@ export function OtpCodeInput({
     event: React.KeyboardEvent<HTMLInputElement>,
   ) => {
     if (event.key === "Backspace") {
-      if (digits[index]) {
+      if (slots[index]) {
         event.preventDefault();
         updateDigit(index, "");
         return;
@@ -89,19 +104,20 @@ export function OtpCodeInput({
 
     event.preventDefault();
     const sliced = pasted.slice(0, length);
-    onChange(sliced);
+    const nextSlots = Array.from({ length }, (_, idx) => sliced[idx] ?? "");
+    commitSlots(nextSlots);
     focusIndex(Math.min(length - 1, sliced.length));
   };
 
   return (
     <Flex justify="space-between" gap={8}>
-      {DIGIT_INDICES.slice(0, length).map((index) => (
+      {Array.from({ length }, (_, index) => (
         <Input
           key={index}
           ref={(el) => {
             inputRefs.current[index] = el;
           }}
-          value={digits[index]}
+          value={slots[index] ?? ""}
           inputMode="numeric"
           autoComplete={index === 0 ? "one-time-code" : "off"}
           maxLength={length}
@@ -118,7 +134,6 @@ export function OtpCodeInput({
             fontSize: 18,
             fontWeight: 600,
             borderRadius: orbitflowRadius.md,
-            color: "var(--of-on-surface)",
           }}
         />
       ))}

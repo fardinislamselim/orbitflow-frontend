@@ -22,10 +22,9 @@ export function useProjectSocketRoom(projectId: string | null | undefined) {
       socket.emit("project:join", projectId);
     };
 
+    socket.on("connect", joinRoom);
     if (socket.connected) {
       joinRoom();
-    } else {
-      socket.once("connect", joinRoom);
     }
 
     return () => {

@@ -18,14 +18,31 @@ export function getUserInitials(name?: string | null): string {
   return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
 }
 
+function getLocalYmd(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 export function isTaskOverdue(
   dueDate?: string | null,
   status?: TaskStatus,
 ): boolean {
   if (!dueDate || status === "DONE") return false;
-  const due = new Date(dueDate);
-  if (Number.isNaN(due.getTime())) return false;
-  return due.getTime() < Date.now();
+  const parsed = new Date(dueDate);
+  if (Number.isNaN(parsed.getTime())) return false;
+
+  const todayYmd = getLocalYmd(new Date());
+  const dateOnlyMatch = /^(\d{4}-\d{2}-\d{2})/.exec(dueDate.trim());
+  if (dateOnlyMatch && dueDate.includes("T00:00:00")) {
+    return todayYmd > dateOnlyMatch[1];
+  }
+  if (dateOnlyMatch && dueDate.trim().length === 10) {
+    return todayYmd > dateOnlyMatch[1];
+  }
+
+  return todayYmd > getLocalYmd(parsed);
 }
 
 export function formatShortDate(dateValue?: string | null): string {

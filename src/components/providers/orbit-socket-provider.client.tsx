@@ -85,15 +85,15 @@ export function OrbitSocketProvider() {
         socket.emit("org:join", activeOrgId);
       };
 
+      socket.on("connect", joinCurrentOrg);
       if (socket.connected) {
         joinCurrentOrg();
-      } else {
-        socket.once("connect", joinCurrentOrg);
       }
       previousOrgIdRef.current = activeOrgId;
 
       return () => {
         socket.off("connect", joinCurrentOrg);
+        socket.emit("org:leave", activeOrgId);
       };
     }
 

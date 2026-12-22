@@ -12,10 +12,20 @@ interface AuthContextHandlers {
   onUnauthorized?: () => void;
 }
 
-const PUBLIC_OR_AUTH_PATHS = [
+const PUBLIC_EXACT_PATHS = [
+  "/",
+  "/pricing",
+  "/about",
+  "/privacy",
+  "/unauthorized",
+];
+
+const PUBLIC_OR_AUTH_PREFIXES = [
+  "/payment",
   "/login",
   "/register",
   "/verify-email",
+  "/set-password",
   "/forgot-password",
   "/verify-reset-otp",
   "/reset-password",
@@ -29,7 +39,10 @@ const defaultRedirectOnUnauthorized = () => {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(ORG_ID_KEY);
   const { pathname, search } = window.location;
-  if (PUBLIC_OR_AUTH_PATHS.some((p) => pathname.startsWith(p))) {
+  if (
+    PUBLIC_EXACT_PATHS.includes(pathname) ||
+    PUBLIC_OR_AUTH_PREFIXES.some((p) => pathname.startsWith(p))
+  ) {
     return;
   }
   if (isRedirectingToLogin) {

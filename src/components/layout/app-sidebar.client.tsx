@@ -121,7 +121,7 @@ function SidebarContent({
     [isSuperAdmin, clientOnly],
   );
 
-  const displayName = user?.name ?? "OrbitFlow User";
+  const displayName = user?.name?.trim() || user?.email || "OrbitFlow User";
   const displayEmail = user?.email ?? "";
   const avatarSrc = user?.avatar ?? user?.avatarUrl ?? null;
   const roleBadgeLabel = activeOrg?.role ?? user?.role ?? "MEMBER";

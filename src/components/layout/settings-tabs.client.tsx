@@ -7,19 +7,16 @@ import { isClientRole } from "@/constants/routes";
 import { useMe } from "@/features/auth/hooks/use-auth";
 import { getStoredOrgId } from "@/features/organizations/api/organizations.api";
 import { useMyOrganizationsQuery } from "@/features/organizations/hooks/use-organizations";
-import {
-  isAuditLogsVisibleRole,
-  isOrgAdminRole,
-} from "@/features/organizations/utils/roles";
+import { isOrgAdminRole } from "@/features/organizations/utils/roles";
 import { selectActiveOrgId, useAppSelector } from "@/store";
 import { orbitflowSpacing, orbitflowTypography } from "@/theme/tokens";
 
 const SETTINGS_TABS = [
-  { label: "General", href: "/settings", exact: true, internalOnly: true, adminOnly: false, auditTab: false },
-  { label: "Members", href: "/settings/members", exact: false, internalOnly: true, adminOnly: false, auditTab: false },
-  { label: "Billing", href: "/settings/billing", exact: false, internalOnly: true, adminOnly: true, auditTab: false },
-  { label: "Audit Logs", href: "/settings/audit-logs", exact: false, internalOnly: true, adminOnly: false, auditTab: true },
-  { label: "Profile & Security", href: "/settings/profile", exact: false, internalOnly: false, adminOnly: false, auditTab: false },
+  { label: "General", href: "/settings", exact: true, internalOnly: true, adminOnly: false },
+  { label: "Members", href: "/settings/members", exact: false, internalOnly: true, adminOnly: false },
+  { label: "Billing", href: "/settings/billing", exact: false, internalOnly: true, adminOnly: true },
+  { label: "Audit Logs", href: "/settings/audit-logs", exact: false, internalOnly: false, adminOnly: false },
+  { label: "Profile & Security", href: "/settings/profile", exact: false, internalOnly: false, adminOnly: false },
 ] as const;
 
 export function SettingsTabs() {
@@ -41,11 +38,9 @@ export function SettingsTabs() {
       ? "SUPER_ADMIN"
       : (activeOrg?.role ?? meQuery.data?.role);
   const isOrgAdmin = isOrgAdminRole(effectiveRole);
-  const canViewAuditLogs = isAuditLogsVisibleRole(effectiveRole);
   const isClient = isClientRole(effectiveRole);
 
   const visibleTabs = SETTINGS_TABS.filter((tab) => {
-    if (tab.auditTab && !canViewAuditLogs) return false;
     if (tab.adminOnly && !isOrgAdmin) return false;
     if (tab.internalOnly && isClient) return false;
     return true;

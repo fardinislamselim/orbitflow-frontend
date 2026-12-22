@@ -22,11 +22,13 @@ import {
   LoadingSkeleton,
   StatusBadge,
 } from "@/components/ui";
+import { useMe } from "@/features/auth/hooks/use-auth";
 import {
   getStoredOrgId,
   persistActiveOrgId,
 } from "@/features/organizations/api/organizations.api";
 import { useMyOrganizationsQuery } from "@/features/organizations/hooks/use-organizations";
+import { isOrgAdminRole } from "@/features/organizations/utils/roles";
 import { parseApiError } from "@/lib/api/client";
 import {
   selectActiveOrgId,
@@ -134,9 +136,23 @@ export function AuditLogsTable() {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
 
+  const meQuery = useMe();
   const myOrgsQuery = useMyOrganizationsQuery();
   const orgs = myOrgsQuery.data ?? [];
-  const resolvedOrgId = reduxOrgId ?? getStoredOrgId() ?? orgs[0]?.id ?? null;
+  const storedOrReduxOrgId = reduxOrgId ?? getStoredOrgId();
+  const resolvedOrgId = myOrgsQuery.isSuccess
+    ? (orgs.find((o) => o.id === storedOrReduxOrgId)?.id ??
+      orgs[0]?.id ??
+      null)
+    : (storedOrReduxOrgId ?? null);
+
+  const activeOrg =
+    orgs.find((o) => o.id === resolvedOrgId) ?? orgs[0] ?? null;
+  const effectiveRole =
+    meQuery.data?.role === "SUPER_ADMIN"
+      ? "SUPER_ADMIN"
+      : (activeOrg?.role ?? meQuery.data?.role);
+  const isOrgAdmin = isOrgAdminRole(effectiveRole);
 
   useEffect(() => {
     if (resolvedOrgId && resolvedOrgId !== reduxOrgId) {
@@ -319,8 +335,9 @@ export function AuditLogsTable() {
               Activity & Audit History
             </Title>
             <Text type="secondary" style={{ fontSize: 13 }}>
-              Live audit trail across authentication, invitations, projects,
-              tasks, and deliverables.
+              {isOrgAdmin
+                ? "Showing all organization audit logs across authentication, invitations, projects, tasks, and deliverables."
+                : "Showing your own activity logs."}
             </Text>
           </div>
           <Button

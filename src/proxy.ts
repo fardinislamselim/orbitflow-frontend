@@ -120,11 +120,18 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return NextResponse.next();
   }
 
+  const isClientAllowedSettingsRoute =
+    pathname === "/settings/audit-logs" || pathname === "/settings/profile";
+
   const isInternalRoute = INTERNAL_PREFIXES.some((prefix) =>
     matchesRouteOrPrefix(pathname, prefix),
   );
 
-  if (isInternalRoute && isClientRole(effectiveRole)) {
+  if (
+    isInternalRoute &&
+    isClientRole(effectiveRole) &&
+    !isClientAllowedSettingsRoute
+  ) {
     return redirectTo(
       request,
       `/unauthorized?from=${encodeURIComponent(pathname)}`,

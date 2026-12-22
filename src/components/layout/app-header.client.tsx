@@ -95,7 +95,8 @@ export function AppHeader({
     [orgs, resolvedOrgId],
   );
 
-  const userDisplayName = meQuery.data?.name ?? meQuery.data?.email ?? "OrbitFlow";
+  const userDisplayName =
+    meQuery.data?.name?.trim() || meQuery.data?.email || "OrbitFlow";
   const userAvatarSrc = meQuery.data?.avatar ?? meQuery.data?.avatarUrl ?? null;
 
   const handleSelectOrg = (orgId: string) => {

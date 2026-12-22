@@ -5,10 +5,13 @@ import {
   CloseCircleOutlined,
   StopOutlined,
 } from "@ant-design/icons";
+import { useQueryClient } from "@tanstack/react-query";
 import { Flex, Typography } from "antd";
 import Link from "next/link";
+import { useEffect } from "react";
 import { AppButton, LoadingSkeleton, StatusBadge } from "@/components/ui";
 import { parseApiError } from "@/lib/api/client";
+import { queryKeys } from "@/lib/query/query-keys";
 import { orbitflowRadius, orbitflowSpacing } from "@/theme/tokens";
 import { useVerifyPaymentSessionQuery } from "../hooks/use-payments";
 
@@ -23,9 +26,19 @@ export function PaymentCallbackView({
   variant,
   sessionId,
 }: PaymentCallbackViewProps) {
+  const queryClient = useQueryClient();
   const verifyQuery = useVerifyPaymentSessionQuery(
     variant === "success" ? sessionId : undefined,
   );
+
+  useEffect(() => {
+    if (variant === "success" && verifyQuery.data?.verified) {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.payments.all });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.organizations.all,
+      });
+    }
+  }, [variant, verifyQuery.data?.verified, queryClient]);
 
   if (variant === "success") {
     if (sessionId && (verifyQuery.isLoading || verifyQuery.isFetching)) {

@@ -51,6 +51,7 @@ export function UserAvatar({ src, name, size = 32 }: UserAvatarProps) {
         <img
           src={trimmedSrc ?? undefined}
           alt={name ? `${name} avatar` : "User avatar"}
+          referrerPolicy="no-referrer"
           onError={() => setImgError(true)}
           style={{
             width: "100%",

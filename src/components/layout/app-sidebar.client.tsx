@@ -235,11 +235,11 @@ function SidebarContent({
             flex: 1,
             minHeight: 0,
             overflowY: "auto",
-            padding: orbitflowSpacing.gutterSm,
+            padding: "6px 8px",
             display: "flex",
             flexDirection: "column",
-            gap: orbitflowSpacing.gutterMd,
-            marginTop: orbitflowSpacing.gutterXs,
+            gap: 10,
+            marginTop: 0,
           }}
         >
           {visibleGroups.map((group) => (
@@ -248,15 +248,15 @@ function SidebarContent({
               style={{
                 display: "flex",
                 flexDirection: "column",
-                gap: orbitflowSpacing.gutterXs,
+                gap: 2,
               }}
             >
               {!collapsed ? (
                 <div
                   style={{
                     paddingInline: orbitflowSpacing.gutterSm,
-                    paddingBottom: 2,
-                    fontSize: 11,
+                    paddingBottom: 1,
+                    fontSize: 10,
                     fontWeight: 600,
                     textTransform: "uppercase",
                     letterSpacing: "0.06em",
@@ -284,7 +284,7 @@ function SidebarContent({
                         ? "center"
                         : "space-between",
                       gap: orbitflowSpacing.gutterSm,
-                      padding: `${orbitflowSpacing.gutterSm}px`,
+                      padding: `6px ${orbitflowSpacing.gutterSm}px`,
                       borderRadius: orbitflowRadius.sm,
                       backgroundColor: isActive
                         ? "var(--of-internal-bg)"
@@ -345,7 +345,7 @@ function SidebarContent({
           borderTop: "1px solid var(--of-border)",
           display: "flex",
           flexDirection: "column",
-          gap: orbitflowSpacing.gutterSm,
+          gap: 4,
         }}
       >
         <button
@@ -358,7 +358,7 @@ function SidebarContent({
             alignItems: "center",
             justifyContent: collapsed ? "center" : "flex-start",
             gap: orbitflowSpacing.gutterSm,
-            padding: orbitflowSpacing.gutterSm,
+            padding: `4px ${orbitflowSpacing.gutterSm}px`,
             borderRadius: orbitflowRadius.sm,
             border: "none",
             backgroundColor: "transparent",

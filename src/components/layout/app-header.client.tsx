@@ -18,7 +18,10 @@ import { useEffect, useMemo } from "react";
 import { StatusBadge, ThemeToggle, UserAvatar } from "@/components/ui";
 import { clearAuthSession } from "@/features/auth/api/auth.api";
 import { useLogoutMutation, useMe } from "@/features/auth/hooks/use-auth";
-import { useNotificationsQuery } from "@/features/notifications/hooks/use-notifications";
+import {
+  useMarkNotificationReadMutation,
+  useNotificationsQuery,
+} from "@/features/notifications/hooks/use-notifications";
 import {
   getStoredOrgId,
   persistActiveOrgId,
@@ -57,6 +60,7 @@ export function AppHeader({
   const meQuery = useMe();
   const orgsQuery = useMyOrganizationsQuery();
   const notificationsQuery = useNotificationsQuery({ limit: 5 });
+  const markReadMutation = useMarkNotificationReadMutation();
   const logoutMutation = useLogoutMutation();
   const unreadCount = useAppSelector(selectUnreadNotificationsCount);
   const popoverOpen = useAppSelector(selectNotificationPopoverOpen);
@@ -165,10 +169,12 @@ export function AppHeader({
     },
   ];
 
+  const recentNotifications = notificationsQuery.data?.data ?? [];
+
   const notificationContent = (
     <div
       style={{
-        width: 300,
+        width: 320,
         display: "flex",
         flexDirection: "column",
         gap: orbitflowSpacing.gutterSm,
@@ -192,6 +198,7 @@ export function AppHeader({
         </span>
         <Link
           href="/notifications"
+          onClick={() => dispatch(setNotificationPopoverOpen(false))}
           style={{
             fontSize: orbitflowTypography.scale.labelSm.fontSize,
             color: "var(--of-primary)",
@@ -200,19 +207,80 @@ export function AppHeader({
           View all
         </Link>
       </div>
-      <div
-        style={{
-          padding: orbitflowSpacing.gutterSm,
-          borderRadius: orbitflowRadius.sm,
-          backgroundColor: "var(--of-surface)",
-          border: "1px solid var(--of-border)",
-          fontSize: orbitflowTypography.scale.bodyMd.fontSize,
-          color: "var(--of-on-surface-muted)",
-          textAlign: "center",
-        }}
-      >
-        Open Notifications Center to view recent updates.
-      </div>
+      {recentNotifications.length === 0 ? (
+        <div
+          style={{
+            padding: orbitflowSpacing.gutterSm,
+            borderRadius: orbitflowRadius.sm,
+            backgroundColor: "var(--of-surface)",
+            border: "1px solid var(--of-border)",
+            fontSize: orbitflowTypography.scale.bodyMd.fontSize,
+            color: "var(--of-on-surface-muted)",
+            textAlign: "center",
+          }}
+        >
+          No recent notifications.
+        </div>
+      ) : (
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 6,
+            maxHeight: 280,
+            overflowY: "auto",
+          }}
+        >
+          {recentNotifications.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                if (!item.isRead) {
+                  void markReadMutation.mutateAsync(item.id);
+                }
+                dispatch(setNotificationPopoverOpen(false));
+                router.push("/notifications");
+              }}
+              style={{
+                width: "100%",
+                textAlign: "left",
+                padding: orbitflowSpacing.gutterSm,
+                borderRadius: orbitflowRadius.sm,
+                backgroundColor: item.isRead
+                  ? "var(--of-surface)"
+                  : "var(--of-internal-bg)",
+                border: "1px solid var(--of-border)",
+                cursor: "pointer",
+                display: "flex",
+                flexDirection: "column",
+                gap: 2,
+              }}
+            >
+              <span
+                style={{
+                  fontSize: 13,
+                  fontWeight: item.isRead ? 500 : 600,
+                  color: "var(--of-on-surface)",
+                }}
+              >
+                {item.title}
+              </span>
+              <span
+                style={{
+                  fontSize: 12,
+                  color: "var(--of-on-surface-muted)",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {item.message}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 

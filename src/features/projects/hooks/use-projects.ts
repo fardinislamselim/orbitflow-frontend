@@ -10,8 +10,10 @@ import { activityLogKeys } from "@/features/audit-logs/hooks/use-activity-logs";
 import { queryKeys } from "@/lib/query/query-keys";
 import { projectsApi } from "../api/projects.api";
 import type {
+  AddProjectMemberPayload,
   CreateProjectPayload,
   ProjectListFilters,
+  UpdateProjectMemberPayload,
   UpdateProjectPayload,
 } from "../types/projects.types";
 
@@ -93,6 +95,75 @@ export function useArchiveProjectMutation() {
 
   return useMutation({
     mutationFn: (projectId: string) => projectsApi.archiveProject(projectId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.projects.all,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: activityLogKeys.all,
+      });
+    },
+  });
+}
+
+export function useProjectMembersQuery(orgId: string | null, projectId: string) {
+  return useQuery({
+    queryKey: [
+      ...queryKeys.projects.detail(projectId),
+      "members",
+      orgId ?? "none",
+    ] as const,
+    queryFn: () => projectsApi.getProjectMembers(projectId),
+    select: (res) => res?.data ?? [],
+    enabled: Boolean(orgId && projectId),
+  });
+}
+
+export function useAddProjectMemberMutation(projectId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: AddProjectMemberPayload) =>
+      projectsApi.addProjectMember(projectId, payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.projects.all,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: activityLogKeys.all,
+      });
+    },
+  });
+}
+
+export function useUpdateProjectMemberMutation(projectId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      memberId,
+      payload,
+    }: {
+      memberId: string;
+      payload: UpdateProjectMemberPayload;
+    }) => projectsApi.updateProjectMember(projectId, memberId, payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.projects.all,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: activityLogKeys.all,
+      });
+    },
+  });
+}
+
+export function useRemoveProjectMemberMutation(projectId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (memberId: string) =>
+      projectsApi.removeProjectMember(projectId, memberId),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.projects.all,

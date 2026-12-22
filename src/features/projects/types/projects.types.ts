@@ -141,3 +141,12 @@ export interface UpdateProjectPayload {
   dueDate?: string | null;
   isArchived?: boolean;
 }
+
+export interface AddProjectMemberPayload {
+  userId: string;
+  role: ProjectRole;
+}
+
+export interface UpdateProjectMemberPayload {
+  role: ProjectRole;
+}

@@ -25,6 +25,7 @@ export function ProjectTabs({
       exact: false,
       count: deliverablesCount,
     },
+    { label: "Members", href: `${basePath}/members`, exact: false },
   ] as const;
 
   return (

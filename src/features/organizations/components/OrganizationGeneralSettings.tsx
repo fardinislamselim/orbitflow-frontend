@@ -11,6 +11,7 @@ import {
   EmptyState,
   LoadingSkeleton,
 } from "@/components/ui";
+import { useMe } from "@/features/auth/hooks/use-auth";
 import { parseApiError } from "@/lib/api/client";
 import { selectActiveOrgId, setActiveOrgId, useAppDispatch, useAppSelector } from "@/store";
 import { orbitflowRadius, orbitflowSpacing } from "@/theme/tokens";
@@ -27,6 +28,7 @@ import {
   type UpdateOrganizationFormValues,
   updateOrganizationSchema,
 } from "../schemas/organizations.schema";
+import { isOrgAdminRole } from "../utils/roles";
 import { CreateOrganizationModal } from "./CreateOrganizationModal";
 
 const { Text } = Typography;
@@ -42,11 +44,24 @@ export function OrganizationGeneralSettings() {
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [removeLogo, setRemoveLogo] = useState(false);
 
+  const meQuery = useMe();
   const myOrgsQuery = useMyOrganizationsQuery();
   const orgs = myOrgsQuery.data ?? [];
 
-  const resolvedOrgId =
-    reduxOrgId ?? getStoredOrgId() ?? orgs[0]?.id ?? null;
+  const storedOrReduxOrgId = reduxOrgId ?? getStoredOrgId();
+  const resolvedOrgId = myOrgsQuery.isSuccess
+    ? (orgs.find((o) => o.id === storedOrReduxOrgId)?.id ??
+      orgs[0]?.id ??
+      null)
+    : (storedOrReduxOrgId ?? null);
+
+  const activeOrgSummary =
+    orgs.find((o) => o.id === resolvedOrgId) ?? orgs[0] ?? null;
+  const effectiveRole =
+    meQuery.data?.role === "SUPER_ADMIN"
+      ? "SUPER_ADMIN"
+      : (activeOrgSummary?.role ?? meQuery.data?.role);
+  const isOrgAdmin = isOrgAdminRole(effectiveRole);
 
   useEffect(() => {
     if (resolvedOrgId && resolvedOrgId !== reduxOrgId) {
@@ -166,6 +181,14 @@ export function OrganizationGeneralSettings() {
           noValidate
         >
           <Flex vertical gap={orbitflowSpacing.gutterLg}>
+            {!isOrgAdmin && (
+              <Alert
+                type="info"
+                showIcon
+                title="Only organization admins can edit these settings."
+              />
+            )}
+
             {serverError && (
               <Alert
                 type="error"
@@ -207,40 +230,42 @@ export function OrganizationGeneralSettings() {
                 </div>
               )}
 
-              <Flex vertical gap={orbitflowSpacing.gutterXs}>
-                <Flex align="center" gap={orbitflowSpacing.gutterSm}>
-                  <Upload
-                    accept="image/png,image/jpeg,image/webp"
-                    showUploadList={false}
-                    beforeUpload={handleBeforeUpload}
-                  >
-                    <AppButton variant="secondary" icon={<UploadOutlined />}>
-                      Upload Logo
-                    </AppButton>
-                  </Upload>
-                  {logoPreview && (
-                    <AppButton
-                      variant="ghost"
-                      size="small"
-                      onClick={() => {
-                        setLogoFile(null);
-                        setLogoPreview(null);
-                        setRemoveLogo(true);
-                      }}
+              {isOrgAdmin && (
+                <Flex vertical gap={orbitflowSpacing.gutterXs}>
+                  <Flex align="center" gap={orbitflowSpacing.gutterSm}>
+                    <Upload
+                      accept="image/png,image/jpeg,image/webp"
+                      showUploadList={false}
+                      beforeUpload={handleBeforeUpload}
                     >
-                      Remove
-                    </AppButton>
-                  )}
+                      <AppButton variant="secondary" icon={<UploadOutlined />}>
+                        Upload Logo
+                      </AppButton>
+                    </Upload>
+                    {logoPreview && (
+                      <AppButton
+                        variant="ghost"
+                        size="small"
+                        onClick={() => {
+                          setLogoFile(null);
+                          setLogoPreview(null);
+                          setRemoveLogo(true);
+                        }}
+                      >
+                        Remove
+                      </AppButton>
+                    )}
+                  </Flex>
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      color: "var(--of-on-surface-muted)",
+                    }}
+                  >
+                    PNG, JPG up to 2MB
+                  </Text>
                 </Flex>
-                <Text
-                  style={{
-                    fontSize: 12,
-                    color: "var(--of-on-surface-muted)",
-                  }}
-                >
-                  PNG, JPG up to 2MB
-                </Text>
-              </Flex>
+              )}
             </Flex>
 
             <form.Field name="name">
@@ -259,6 +284,8 @@ export function OrganizationGeneralSettings() {
                   <Input
                     id="org-name-input"
                     size="large"
+                    disabled={!isOrgAdmin}
+                    readOnly={!isOrgAdmin}
                     value={field.state.value}
                     onChange={(e) => field.handleChange(e.target.value)}
                     onBlur={field.handleBlur}
@@ -291,6 +318,8 @@ export function OrganizationGeneralSettings() {
                   <Input
                     id="org-slug-input"
                     size="large"
+                    disabled={!isOrgAdmin}
+                    readOnly={!isOrgAdmin}
                     prefix={
                       <span style={{ color: "var(--of-on-surface-muted)" }}>
                         orbitflow.app/
@@ -328,6 +357,8 @@ export function OrganizationGeneralSettings() {
                   <Input.TextArea
                     id="org-desc-input"
                     rows={3}
+                    disabled={!isOrgAdmin}
+                    readOnly={!isOrgAdmin}
                     value={field.state.value}
                     onChange={(e) => field.handleChange(e.target.value)}
                     onBlur={field.handleBlur}
@@ -354,17 +385,19 @@ export function OrganizationGeneralSettings() {
                 New Organization
               </AppButton>
 
-              <form.Subscribe selector={(s) => [s.isSubmitting] as const}>
-                {([isSubmitting]) => (
-                  <AppButton
-                    variant="primary"
-                    htmlType="submit"
-                    loading={isSubmitting || updateMutation.isPending}
-                  >
-                    Save Changes
-                  </AppButton>
-                )}
-              </form.Subscribe>
+              {isOrgAdmin && (
+                <form.Subscribe selector={(s) => [s.isSubmitting] as const}>
+                  {([isSubmitting]) => (
+                    <AppButton
+                      variant="primary"
+                      htmlType="submit"
+                      loading={isSubmitting || updateMutation.isPending}
+                    >
+                      Save Changes
+                    </AppButton>
+                  )}
+                </form.Subscribe>
+              )}
             </Flex>
           </Flex>
         </form>

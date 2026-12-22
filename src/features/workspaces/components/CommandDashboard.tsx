@@ -25,6 +25,7 @@ import {
   getStoredOrgId,
   persistActiveOrgId,
 } from "@/features/organizations/api/organizations.api";
+import { CreateOrganizationModal } from "@/features/organizations/components/CreateOrganizationModal";
 import { useMyOrganizationsQuery } from "@/features/organizations/hooks/use-organizations";
 import { selectActiveOrgId, setActiveOrgId, useAppDispatch, useAppSelector } from "@/store";
 import { orbitflowSpacing, orbitflowTypography } from "@/theme/tokens";
@@ -38,12 +39,17 @@ export function CommandDashboard() {
   const dispatch = useAppDispatch();
   const reduxOrgId = useAppSelector(selectActiveOrgId);
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
+  const [createOrgOpen, setCreateOrgOpen] = useState(false);
   const [analyticsRange, setAnalyticsRange] = useState<AnalyticsRange>("30d");
 
   const orgsQuery = useMyOrganizationsQuery();
   const orgs = orgsQuery.data ?? [];
-  const resolvedOrgId =
-    reduxOrgId ?? getStoredOrgId() ?? orgs[0]?.id ?? null;
+  const storedOrReduxOrgId = reduxOrgId ?? getStoredOrgId();
+  const resolvedOrgId = orgsQuery.isSuccess
+    ? (orgs.find((o) => o.id === storedOrReduxOrgId)?.id ??
+      orgs[0]?.id ??
+      null)
+    : (storedOrReduxOrgId ?? null);
 
   useEffect(() => {
     if (resolvedOrgId && resolvedOrgId !== reduxOrgId) {
@@ -151,15 +157,25 @@ export function CommandDashboard() {
 
   if (!resolvedOrgId) {
     return (
-      <EmptyState
-        title="Welcome to OrbitFlow"
-        description="Create your first organization to unlock workspaces, projects, and client portals."
-        action={
-          <Link href="/settings">
-            <AppButton variant="primary">Create Organization</AppButton>
-          </Link>
-        }
-      />
+      <>
+        <EmptyState
+          title="Welcome to OrbitFlow"
+          description="Create your first organization to unlock workspaces, projects, and client portals."
+          action={
+            <AppButton
+              variant="primary"
+              icon={<PlusOutlined />}
+              onClick={() => setCreateOrgOpen(true)}
+            >
+              Create Organization
+            </AppButton>
+          }
+        />
+        <CreateOrganizationModal
+          open={createOrgOpen}
+          onClose={() => setCreateOrgOpen(false)}
+        />
+      </>
     );
   }
 

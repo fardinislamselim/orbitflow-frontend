@@ -12,6 +12,7 @@ export const AUTH_ROUTES = [
   "/login",
   "/register",
   "/verify-email",
+  "/set-password",
   "/forgot-password",
   "/verify-reset-otp",
   "/reset-password",

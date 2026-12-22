@@ -15,7 +15,8 @@ import { Badge, Button, Dropdown, Popover } from "antd";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo } from "react";
-import { StatusBadge, ThemeToggle } from "@/components/ui";
+import { StatusBadge, ThemeToggle, UserAvatar } from "@/components/ui";
+import { clearAuthSession } from "@/features/auth/api/auth.api";
 import { useLogoutMutation, useMe } from "@/features/auth/hooks/use-auth";
 import { useNotificationsQuery } from "@/features/notifications/hooks/use-notifications";
 import {
@@ -68,29 +69,34 @@ export function AppHeader({
   }, [notificationsQuery.data?.meta?.unreadCount, dispatch]);
 
   const orgs = orgsQuery.data ?? [];
-  const resolvedOrgId =
-    reduxOrgId ?? getStoredOrgId() ?? orgs[0]?.id ?? null;
+  const storedOrReduxOrgId = reduxOrgId ?? getStoredOrgId();
+  const resolvedOrgId = orgsQuery.isSuccess
+    ? (orgs.find((o) => o.id === storedOrReduxOrgId)?.id ??
+      orgs[0]?.id ??
+      null)
+    : (storedOrReduxOrgId ?? null);
 
   useEffect(() => {
+    if (orgsQuery.isSuccess && resolvedOrgId === null) {
+      clearAuthSession();
+      if (reduxOrgId !== null) {
+        dispatch(setActiveOrgId(null));
+      }
+      return;
+    }
     if (resolvedOrgId && resolvedOrgId !== reduxOrgId) {
       persistActiveOrgId(resolvedOrgId);
       dispatch(setActiveOrgId(resolvedOrgId));
     }
-  }, [resolvedOrgId, reduxOrgId, dispatch]);
+  }, [orgsQuery.isSuccess, resolvedOrgId, reduxOrgId, dispatch]);
 
   const activeOrg = useMemo(
     () => orgs.find((org) => org.id === resolvedOrgId) ?? orgs[0] ?? null,
     [orgs, resolvedOrgId],
   );
 
-  const userInitials = useMemo(() => {
-    const displayName = meQuery.data?.name ?? meQuery.data?.email ?? "OF";
-    const parts = displayName.trim().split(/\s+/);
-    if (parts.length >= 2) {
-      return `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}`.toUpperCase();
-    }
-    return displayName.slice(0, 2).toUpperCase();
-  }, [meQuery.data]);
+  const userDisplayName = meQuery.data?.name ?? meQuery.data?.email ?? "OrbitFlow";
+  const userAvatarSrc = meQuery.data?.avatar ?? meQuery.data?.avatarUrl ?? null;
 
   const handleSelectOrg = (orgId: string) => {
     persistActiveOrgId(orgId);
@@ -231,14 +237,15 @@ export function AppHeader({
           minWidth: 0,
         }}
       >
-        <Button
-          type="text"
-          className="of-app-mobile-only"
-          aria-label="Open sidebar navigation"
-          icon={<MenuOutlined />}
-          onClick={onOpenMobileMenu}
-          style={{ color: "var(--of-on-surface)" }}
-        />
+        <span className="of-app-mobile-only">
+          <Button
+            type="text"
+            aria-label="Open sidebar navigation"
+            icon={<MenuOutlined />}
+            onClick={onOpenMobileMenu}
+            style={{ color: "var(--of-on-surface)" }}
+          />
+        </span>
 
         <Dropdown menu={{ items: orgMenuItems }} trigger={["click"]}>
           <Button
@@ -355,18 +362,18 @@ export function AppHeader({
 
         <Dropdown menu={{ items: userMenuItems }} trigger={["click"]}>
           <Button
-            type="default"
+            type="text"
             aria-label="User menu"
             style={{
-              borderRadius: orbitflowRadius.sm,
-              borderColor: "var(--of-border)",
-              backgroundColor: "var(--of-surface-card)",
-              color: "var(--of-on-surface)",
-              paddingInline: 10,
-              fontWeight: 500,
+              padding: 2,
+              height: "auto",
+              borderRadius: orbitflowRadius.full,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
             }}
           >
-            {userInitials}
+            <UserAvatar src={userAvatarSrc} name={userDisplayName} size={32} />
           </Button>
         </Dropdown>
       </div>

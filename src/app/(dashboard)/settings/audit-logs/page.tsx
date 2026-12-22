@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AuditLogsTable } from "@/features/audit-logs/components/AuditLogsTable";
+import { AdminSettingsGuard } from "@/features/organizations/components/AdminSettingsGuard";
 
 export const metadata: Metadata = {
   title: "Audit Logs | OrbitFlow",
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function SettingsAuditLogsPage() {
-  return <AuditLogsTable />;
+  return (
+    <AdminSettingsGuard allowOrgMember>
+      <AuditLogsTable />
+    </AdminSettingsGuard>
+  );
 }

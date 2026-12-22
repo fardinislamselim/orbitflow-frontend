@@ -16,7 +16,6 @@ import {
 import { AuthCardLayout } from "./AuthCardLayout";
 import { AuthFormField } from "./AuthFormField";
 import { GoogleAuthButton } from "./GoogleAuthButton";
-import { PasswordStrengthMeter } from "./PasswordStrengthMeter";
 
 export function RegisterForm() {
   const router = useRouter();
@@ -27,8 +26,6 @@ export function RegisterForm() {
   const defaultValues: RegisterFormValues = {
     fullName: "",
     email: "",
-    password: "",
-    confirmPassword: "",
   };
 
   const form = useForm({
@@ -43,7 +40,6 @@ export function RegisterForm() {
         const res = await registerMutation.mutateAsync({
           name: value.fullName.trim(),
           email: normalizedEmail,
-          password: value.password,
         });
 
         if (res?.data?.requiresEmailVerification !== false) {
@@ -148,69 +144,6 @@ export function RegisterForm() {
             )}
           </form.Field>
 
-          <form.Field name="password">
-            {(field) => (
-              <AuthFormField
-                label="Password"
-                htmlFor={field.name}
-                errors={field.state.meta.errors}
-                extra={
-                  <PasswordStrengthMeter
-                    password={field.state.value}
-                    helperText="Use 8+ chars with upper, lower, number & symbol"
-                  />
-                }
-              >
-                <Input.Password
-                  id={field.name}
-                  size="large"
-                  autoComplete="new-password"
-                  placeholder="Create a password"
-                  value={field.state.value}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                  onBlur={field.handleBlur}
-                  status={
-                    field.state.meta.errors.length > 0 ? "error" : undefined
-                  }
-                />
-              </AuthFormField>
-            )}
-          </form.Field>
-
-          <form.Field
-            name="confirmPassword"
-            validators={{
-              onChangeListenTo: ["password"],
-              onChange: ({ value, fieldApi }) => {
-                if (!value) return undefined;
-                return value !== fieldApi.form.getFieldValue("password")
-                  ? "Passwords do not match"
-                  : undefined;
-              },
-            }}
-          >
-            {(field) => (
-              <AuthFormField
-                label="Confirm Password"
-                htmlFor={field.name}
-                errors={field.state.meta.errors}
-              >
-                <Input.Password
-                  id={field.name}
-                  size="large"
-                  autoComplete="new-password"
-                  placeholder="Re-enter your password"
-                  value={field.state.value}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                  onBlur={field.handleBlur}
-                  status={
-                    field.state.meta.errors.length > 0 ? "error" : undefined
-                  }
-                />
-              </AuthFormField>
-            )}
-          </form.Field>
-
           <form.Subscribe selector={(state) => [state.isSubmitting] as const}>
             {([isSubmitting]) => (
               <AppButton
@@ -225,7 +158,7 @@ export function RegisterForm() {
                   borderRadius: orbitflowRadius.sm,
                 }}
               >
-                Create Account
+                Continue
               </AppButton>
             )}
           </form.Subscribe>

@@ -6,8 +6,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AppButton } from "@/components/ui";
+import { getDefaultHomeForRole } from "@/constants/routes";
 import { parseApiError } from "@/lib/api/client";
+import { setActiveOrgId, useAppDispatch } from "@/store";
 import { orbitflowRadius, orbitflowSpacing } from "@/theme/tokens";
+import { clearAuthSession } from "../api/auth.api";
 import { useLoginMutation } from "../hooks/use-auth";
 import { type LoginFormValues, loginSchema } from "../schemas/auth.schema";
 import { AuthCardLayout } from "./AuthCardLayout";
@@ -20,6 +23,7 @@ interface LoginFormProps {
 
 export function LoginForm({ redirectTo = "/dashboard" }: LoginFormProps) {
   const router = useRouter();
+  const dispatch = useAppDispatch();
   const { message } = App.useApp();
   const [serverError, setServerError] = useState<string | null>(null);
   const loginMutation = useLoginMutation();
@@ -36,14 +40,27 @@ export function LoginForm({ redirectTo = "/dashboard" }: LoginFormProps) {
     },
     onSubmit: async ({ value }) => {
       setServerError(null);
+      clearAuthSession();
+      dispatch(setActiveOrgId(null));
       try {
-        await loginMutation.mutateAsync({
+        const res = await loginMutation.mutateAsync({
           email: value.email.trim(),
           password: value.password,
           // rememberMe: value.rememberMe,
         });
+        const payload = res?.data;
+        const userRole =
+          payload && "user" in payload
+            ? payload.user?.role
+            : payload && "role" in payload
+              ? payload.role
+              : undefined;
+        const destination =
+          redirectTo === "/dashboard" && userRole
+            ? getDefaultHomeForRole(userRole)
+            : redirectTo;
         message.success("Signed in successfully");
-        router.push(redirectTo);
+        router.push(destination);
       } catch (error) {
         setServerError(parseApiError(error).message);
       }

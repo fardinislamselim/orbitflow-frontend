@@ -12,11 +12,12 @@ import { orbitflowRadius, orbitflowSpacing } from "@/theme/tokens";
 import {
   getResetPasswordEmail,
   persistResetPasswordEmail,
+  persistResetPasswordToken,
 } from "../api/auth.api";
 import { useVerifyResetOtpMutation } from "../hooks/use-auth";
 import {
-  type VerifyEmailFormValues,
-  verifyEmailSchema,
+  type VerifyResetOtpFormValues,
+  verifyResetOtpSchema,
 } from "../schemas/auth.schema";
 import { AuthCardLayout } from "./AuthCardLayout";
 import { FieldError } from "./FieldError";
@@ -89,14 +90,14 @@ export function VerifyResetOtpForm({ email }: VerifyResetOtpFormProps) {
     return () => window.clearInterval(timer);
   }, [resolvedEmail]);
 
-  const defaultValues: VerifyEmailFormValues = {
+  const defaultValues: VerifyResetOtpFormValues = {
     otp: "",
   };
 
   const form = useForm({
     defaultValues,
     validators: {
-      onSubmit: verifyEmailSchema,
+      onSubmit: verifyResetOtpSchema,
     },
     onSubmit: async ({ value }) => {
       if (!resolvedEmail) {
@@ -108,11 +109,19 @@ export function VerifyResetOtpForm({ email }: VerifyResetOtpFormProps) {
 
       setServerError(null);
       try {
-        await verifyResetOtpMutation.mutateAsync({
+        const res = await verifyResetOtpMutation.mutateAsync({
           email: resolvedEmail,
           otp: value.otp,
         });
+        const resetToken = res?.data?.resetToken;
+        if (!resetToken) {
+          setServerError(
+            "Reset verification token missing. Please request a new OTP.",
+          );
+          return;
+        }
         persistResetPasswordEmail(resolvedEmail);
+        persistResetPasswordToken(resetToken);
         message.success("OTP verified. Please set your new password.");
         router.push(
           `/reset-password?email=${encodeURIComponent(resolvedEmail)}`,

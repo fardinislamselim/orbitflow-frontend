@@ -138,9 +138,18 @@ export function AcceptInvitationForm({
     setServerError(null);
     try {
       const res = await acceptMutation.mutateAsync({ token });
-      const orgId = res?.data?.organization?.id ?? invitation?.organizationId;
+      const data = res?.data as
+        | (typeof res.data & { requiresLogin?: boolean })
+        | undefined;
+      const orgId = data?.organization?.id ?? invitation?.organizationId;
       if (orgId) {
         dispatch(setActiveOrgId(orgId));
+      }
+      if (data?.requiresLogin) {
+        message.success("Invitation accepted! Please sign in to continue.");
+        const target = getDefaultHomeForRole(invitation?.role);
+        router.push(`/login?redirect=${encodeURIComponent(target)}`);
+        return;
       }
       message.success("Invitation accepted! Welcome to OrbitFlow.");
       router.push(getDefaultHomeForRole(invitation?.role));

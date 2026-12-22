@@ -102,12 +102,24 @@ a {
   display: flex;
 }
 
-.of-app-mobile-only {
+.of-app-mobile-only,
+.ant-btn.of-app-mobile-only {
   display: none;
 }
 
 .of-search-trigger {
   display: inline-flex;
+}
+
+@media (max-width: 1023px) {
+  .of-app-sidebar-desktop {
+    display: none;
+  }
+
+  .of-app-mobile-only,
+  .ant-btn.of-app-mobile-only {
+    display: inline-flex;
+  }
 }
 
 @media (max-width: 768px) {
@@ -117,13 +129,11 @@ a {
   }
 
   .of-nav-desktop,
-  .of-app-sidebar-desktop,
   .of-search-trigger {
     display: none;
   }
 
-  .of-nav-mobile-trigger,
-  .of-app-mobile-only {
+  .of-nav-mobile-trigger {
     display: inline-flex;
   }
 }

@@ -99,23 +99,31 @@ export function AuthCardLayout({
               marginBottom: orbitflowSpacing.gutterLg,
             }}
           >
-            <Flex
-              align="center"
-              justify="center"
+            <Link
+              href="/"
+              aria-label="OrbitFlow Home"
               style={{
-                width: 36,
-                height: 36,
-                borderRadius: orbitflowRadius.sm,
+                display: "inline-flex",
                 marginBottom: orbitflowSpacing.gutterMd,
-                backgroundColor: isBrand
-                  ? "var(--of-primary)"
-                  : "var(--of-internal-bg)",
-                color: isBrand ? "var(--of-on-primary)" : "var(--of-primary)",
-                fontSize: 18,
               }}
             >
-              {icon ?? <OrbitFlowBrandMark />}
-            </Flex>
+              <Flex
+                align="center"
+                justify="center"
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: orbitflowRadius.sm,
+                  backgroundColor: isBrand
+                    ? "var(--of-primary)"
+                    : "var(--of-internal-bg)",
+                  color: isBrand ? "var(--of-on-primary)" : "var(--of-primary)",
+                  fontSize: 18,
+                }}
+              >
+                {icon ?? <OrbitFlowBrandMark />}
+              </Flex>
+            </Link>
 
             <Title
               level={3}

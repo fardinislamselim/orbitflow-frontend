@@ -19,3 +19,5 @@ export { SectionContainer } from "./section-container";
 export type { OrbitflowStatus, StatusBadgeProps } from "./status-badge";
 export { StatusBadge } from "./status-badge";
 export { ThemeToggle } from "./theme-toggle";
+export type { UserAvatarProps } from "./user-avatar";
+export { UserAvatar } from "./user-avatar";

@@ -41,7 +41,6 @@ export interface GoogleLoginPayload {
 export interface RegisterPayload {
   name: string;
   email: string;
-  password: string;
 }
 
 export interface RegisterResponse {
@@ -55,6 +54,21 @@ export interface VerifyEmailPayload {
   otp: string;
 }
 
+export interface VerifyEmailResponse {
+  id: string;
+  name: string;
+  email: string;
+  emailVerified: boolean;
+  setupToken: string;
+}
+
+export interface SetPasswordPayload {
+  email: string;
+  setupToken: string;
+  password: string;
+  confirmPassword: string;
+}
+
 export interface ForgotPasswordPayload {
   email: string;
 }
@@ -64,8 +78,15 @@ export interface VerifyResetOtpPayload {
   otp: string;
 }
 
+export interface VerifyResetOtpResponse {
+  email: string;
+  verified: boolean;
+  resetToken: string;
+}
+
 export interface ResetPasswordPayload {
   email: string;
+  resetToken: string;
   password: string;
   confirmPassword: string;
 }

@@ -17,8 +17,8 @@ import {
 import { Drawer, Space, Tooltip } from "antd";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useMemo } from "react";
-import { StatusBadge } from "@/components/ui";
+import { type ReactNode, useEffect, useMemo } from "react";
+import { StatusBadge, UserAvatar } from "@/components/ui";
 import { isClientRole } from "@/constants/routes";
 import { useMe } from "@/features/auth/hooks/use-auth";
 import { useMyOrganizationsQuery } from "@/features/organizations/hooks/use-organizations";
@@ -83,14 +83,6 @@ const NAV_GROUPS: readonly NavGroup[] = [
   },
 ];
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length >= 2) {
-    return `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}`.toUpperCase();
-  }
-  return name.slice(0, 2).toUpperCase();
-}
-
 function SidebarContent({
   collapsed,
   onNavigate,
@@ -131,7 +123,7 @@ function SidebarContent({
 
   const displayName = user?.name ?? "OrbitFlow User";
   const displayEmail = user?.email ?? "";
-  const initials = getInitials(user?.name ?? user?.email ?? "OF");
+  const avatarSrc = user?.avatar ?? user?.avatarUrl ?? null;
   const roleBadgeLabel = activeOrg?.role ?? user?.role ?? "MEMBER";
 
   return (
@@ -140,14 +132,23 @@ function SidebarContent({
         height: "100%",
         display: "flex",
         flexDirection: "column",
-        justifyContent: "space-between",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", flexDirection: "column" }}>
+      <div
+        style={{
+          flex: 1,
+          minHeight: 0,
+          display: "flex",
+          flexDirection: "column",
+          overflow: "hidden",
+        }}
+      >
         {/* Brand / Active Org Header */}
         <div
           style={{
             height: 60,
+            flexShrink: 0,
             paddingInline: orbitflowSpacing.gutterMd,
             borderBottom: "1px solid var(--of-border)",
             display: "flex",
@@ -231,6 +232,9 @@ function SidebarContent({
         <nav
           aria-label="Main Navigation"
           style={{
+            flex: 1,
+            minHeight: 0,
+            overflowY: "auto",
             padding: orbitflowSpacing.gutterSm,
             display: "flex",
             flexDirection: "column",
@@ -336,6 +340,7 @@ function SidebarContent({
       {/* Bottom Collapse + User Card */}
       <div
         style={{
+          flexShrink: 0,
           padding: orbitflowSpacing.gutterSm,
           borderTop: "1px solid var(--of-border)",
           display: "flex",
@@ -388,23 +393,7 @@ function SidebarContent({
                 minWidth: 0,
               }}
             >
-              <span
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: orbitflowRadius.full,
-                  backgroundColor: "var(--of-internal-bg)",
-                  color: "var(--of-internal-fg)",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: orbitflowTypography.scale.labelSm.fontSize,
-                  fontWeight: 600,
-                  flexShrink: 0,
-                }}
-              >
-                {initials}
-              </span>
+              <UserAvatar src={avatarSrc} name={displayName} size={32} />
               <div
                 style={{
                   display: "flex",
@@ -460,15 +449,31 @@ interface AppSidebarProps {
 export function AppSidebar({ mobileOpen, onMobileClose }: AppSidebarProps) {
   const collapsed = useAppSelector(selectSidebarCollapsed);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const mediaQuery = window.matchMedia("(min-width: 1024px)");
+    const handleChange = () => {
+      if (mediaQuery.matches) {
+        onMobileClose();
+      }
+    };
+    handleChange();
+    mediaQuery.addEventListener("change", handleChange);
+    return () => mediaQuery.removeEventListener("change", handleChange);
+  }, [mobileOpen, onMobileClose]);
+
   return (
     <>
       <aside
         aria-label="Primary Sidebar"
         className="of-app-sidebar-desktop"
         style={{
+          position: "sticky",
+          top: 0,
           width: collapsed ? 72 : 260,
           flexShrink: 0,
-          minHeight: "100vh",
+          height: "100vh",
+          overflow: "hidden",
           backgroundColor: "var(--of-surface-card)",
           borderRight: "1px solid var(--of-border)",
           flexDirection: "column",

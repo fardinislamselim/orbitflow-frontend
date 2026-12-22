@@ -11,13 +11,19 @@ import type {
   RegisterPayload,
   RegisterResponse,
   ResetPasswordPayload,
+  SetPasswordPayload,
   UpdatePasswordPayload,
   VerifyEmailPayload,
+  VerifyEmailResponse,
   VerifyResetOtpPayload,
+  VerifyResetOtpResponse,
 } from "../types/auth.types";
 
 const ORG_ID_KEY = "orbitflow_organization_id";
+const SETUP_EMAIL_KEY = "orbitflow_setup_password_email";
+const SETUP_TOKEN_KEY = "orbitflow_setup_password_token";
 const RESET_EMAIL_KEY = "orbitflow_reset_password_email";
+const RESET_TOKEN_KEY = "orbitflow_reset_password_token";
 
 export function persistAuthSession(organizationId?: string | null): void {
   if (typeof window === "undefined") return;
@@ -30,6 +36,26 @@ export function persistAuthSession(organizationId?: string | null): void {
 export function clearAuthSession(): void {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(ORG_ID_KEY);
+}
+
+export function persistSetupSession(email: string, setupToken: string): void {
+  if (typeof window === "undefined") return;
+  window.sessionStorage.setItem(SETUP_EMAIL_KEY, email);
+  window.sessionStorage.setItem(SETUP_TOKEN_KEY, setupToken);
+}
+
+export function getSetupSession(): { email?: string; setupToken?: string } {
+  if (typeof window === "undefined") return {};
+  return {
+    email: window.sessionStorage.getItem(SETUP_EMAIL_KEY) ?? undefined,
+    setupToken: window.sessionStorage.getItem(SETUP_TOKEN_KEY) ?? undefined,
+  };
+}
+
+export function clearSetupSession(): void {
+  if (typeof window === "undefined") return;
+  window.sessionStorage.removeItem(SETUP_EMAIL_KEY);
+  window.sessionStorage.removeItem(SETUP_TOKEN_KEY);
 }
 
 export function persistResetPasswordEmail(email: string): void {
@@ -45,6 +71,21 @@ export function getResetPasswordEmail(): string | undefined {
 export function clearResetPasswordEmail(): void {
   if (typeof window === "undefined") return;
   window.sessionStorage.removeItem(RESET_EMAIL_KEY);
+}
+
+export function persistResetPasswordToken(token: string): void {
+  if (typeof window === "undefined") return;
+  window.sessionStorage.setItem(RESET_TOKEN_KEY, token);
+}
+
+export function getResetPasswordToken(): string | undefined {
+  if (typeof window === "undefined") return undefined;
+  return window.sessionStorage.getItem(RESET_TOKEN_KEY) ?? undefined;
+}
+
+export function clearResetPasswordToken(): void {
+  if (typeof window === "undefined") return;
+  window.sessionStorage.removeItem(RESET_TOKEN_KEY);
 }
 
 export const authApi = {
@@ -83,9 +124,18 @@ export const authApi = {
 
   async verifyEmail(
     payload: VerifyEmailPayload,
-  ): Promise<ApiResponse<AuthSessionResponse>> {
-    return apiClient<ApiResponse<AuthSessionResponse>>("/auth/verify-email", {
+  ): Promise<ApiResponse<VerifyEmailResponse>> {
+    return apiClient<ApiResponse<VerifyEmailResponse>>("/auth/verify-email", {
       method: "POST",
+      body: payload,
+    });
+  },
+
+  async setPassword(
+    payload: SetPasswordPayload,
+  ): Promise<ApiResponse<AuthSessionResponse>> {
+    return apiClient<ApiResponse<AuthSessionResponse>>("/auth/set-password", {
+      method: "PATCH",
       body: payload,
     });
   },
@@ -101,11 +151,14 @@ export const authApi = {
 
   async verifyResetOtp(
     payload: VerifyResetOtpPayload,
-  ): Promise<ApiResponse<null>> {
-    return apiClient<ApiResponse<null>>("/auth/verify-reset-otp", {
-      method: "POST",
-      body: payload,
-    });
+  ): Promise<ApiResponse<VerifyResetOtpResponse>> {
+    return apiClient<ApiResponse<VerifyResetOtpResponse>>(
+      "/auth/verify-reset-otp",
+      {
+        method: "POST",
+        body: payload,
+      },
+    );
   },
 
   async resetPassword(

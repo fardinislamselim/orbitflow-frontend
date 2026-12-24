@@ -1,6 +1,7 @@
 import { apiClient } from "@/lib/api/client";
 import type { ApiResponse } from "@/types/api";
 import type {
+  BurnRateFilters,
   CapacityFilters,
   CreateTimeEntryPayload,
   StartTimerPayload,
@@ -11,6 +12,7 @@ import type {
   TimeEntryListFilters,
   TimeEntryListResponse,
   UpdateTimeEntryPayload,
+  WorkspaceBurnRate,
 } from "../types/time-entries.types";
 
 function cleanQuery(
@@ -86,6 +88,16 @@ export const timeEntriesApi = {
     return apiClient<ApiResponse<TaskTimeSummary>>(
       `/time-entries/tasks/${taskId}/summary`,
       { method: "GET" },
+    );
+  },
+
+  getBurnRate(
+    workspaceId: string,
+    filters?: BurnRateFilters,
+  ): Promise<ApiResponse<WorkspaceBurnRate>> {
+    return apiClient<ApiResponse<WorkspaceBurnRate>>(
+      `/time-entries/workspaces/${workspaceId}/burn-rate`,
+      { method: "GET", query: cleanQuery(filters) },
     );
   },
 

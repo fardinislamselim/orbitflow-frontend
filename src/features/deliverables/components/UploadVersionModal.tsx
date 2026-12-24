@@ -6,13 +6,13 @@ import { Alert, App, Flex, Input, Modal, Typography, Upload } from "antd";
 import type { RcFile } from "antd/es/upload";
 import { useState } from "react";
 import { AppButton } from "@/components/ui";
-import { parseApiError } from "@/lib/api/client";
 import { orbitflowSpacing } from "@/theme/tokens";
 import { useUploadVersionMutation } from "../hooks/use-deliverables";
 import {
   type UploadVersionFormValues,
   uploadVersionSchema,
 } from "../schemas/deliverables.schema";
+import { parseFormErrors } from "../utils/field-errors";
 
 const { Text } = Typography;
 
@@ -31,6 +31,7 @@ export function UploadVersionModal({
 }: UploadVersionModalProps) {
   const { message } = App.useApp();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const uploadMutation = useUploadVersionMutation(deliverableId);
 
@@ -46,8 +47,12 @@ export function UploadVersionModal({
       onSubmit: uploadVersionSchema,
     },
     onSubmit: async ({ value }) => {
+      setFieldErrors({});
       if (!selectedFile && (!value.fileUrl.trim() || !value.fileName.trim())) {
-        setServerError("Attach a file or provide both File URL and File Name.");
+        setFieldErrors({
+          fileUrl: "Attach a file or provide both File URL and File Name.",
+          fileName: "Attach a file or provide both File URL and File Name.",
+        });
         return;
       }
 
@@ -71,17 +76,40 @@ export function UploadVersionModal({
         }
         message.success("New version uploaded");
         setSelectedFile(null);
+        setFieldErrors({});
         form.reset();
         onClose();
       } catch (error) {
-        setServerError(parseApiError(error).message);
+        const { fieldErrors: nextFieldErrors, generalError } =
+          parseFormErrors(error);
+        setFieldErrors(nextFieldErrors);
+        setServerError(generalError);
       }
     },
   });
 
+  const clearFieldError = (name: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[name]) return prev;
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
+  };
+
+  const getFieldError = (name: string, errors?: unknown[]): string | null => {
+    const clientMessage = errors?.[0]
+      ? String(
+          (errors[0] as { message?: string })?.message ?? errors[0],
+        )
+      : null;
+    return clientMessage ?? fieldErrors[name] ?? null;
+  };
+
   const handleClose = () => {
     setSelectedFile(null);
     setServerError(null);
+    setFieldErrors({});
     form.reset();
     onClose();
   };
@@ -140,9 +168,18 @@ export function UploadVersionModal({
                   id="ver-note"
                   rows={2}
                   placeholder="Describe what changed in this version..."
+                  status={getFieldError("changeNote", field.state.meta.errors) ? "error" : undefined}
                   value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
+                  onChange={(e) => {
+                    clearFieldError("changeNote");
+                    field.handleChange(e.target.value);
+                  }}
                 />
+                {getFieldError("changeNote", field.state.meta.errors) && (
+                  <Text type="danger" style={{ fontSize: 12 }}>
+                    {getFieldError("changeNote", field.state.meta.errors)}
+                  </Text>
+                )}
               </Flex>
             )}
           </form.Field>
@@ -178,20 +215,42 @@ export function UploadVersionModal({
             >
               <form.Field name="fileName">
                 {(field) => (
-                  <Input
-                    placeholder="Or File Name"
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                  />
+                  <Flex vertical gap={4}>
+                    <Input
+                      placeholder="Or File Name"
+                      status={getFieldError("fileName", field.state.meta.errors) ? "error" : undefined}
+                      value={field.state.value}
+                      onChange={(e) => {
+                        clearFieldError("fileName");
+                        field.handleChange(e.target.value);
+                      }}
+                    />
+                    {getFieldError("fileName", field.state.meta.errors) && (
+                      <Text type="danger" style={{ fontSize: 12 }}>
+                        {getFieldError("fileName", field.state.meta.errors)}
+                      </Text>
+                    )}
+                  </Flex>
                 )}
               </form.Field>
               <form.Field name="fileUrl">
                 {(field) => (
-                  <Input
-                    placeholder="Or File URL (https://...)"
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                  />
+                  <Flex vertical gap={4}>
+                    <Input
+                      placeholder="Or File URL (https://...)"
+                      status={getFieldError("fileUrl", field.state.meta.errors) ? "error" : undefined}
+                      value={field.state.value}
+                      onChange={(e) => {
+                        clearFieldError("fileUrl");
+                        field.handleChange(e.target.value);
+                      }}
+                    />
+                    {getFieldError("fileUrl", field.state.meta.errors) && (
+                      <Text type="danger" style={{ fontSize: 12 }}>
+                        {getFieldError("fileUrl", field.state.meta.errors)}
+                      </Text>
+                    )}
+                  </Flex>
                 )}
               </form.Field>
             </div>

@@ -5,6 +5,7 @@ import {
   ExportOutlined,
   RocketOutlined,
   SettingOutlined,
+  StopOutlined,
 } from "@ant-design/icons";
 import { Alert, App, Flex, Progress, Table, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
@@ -47,20 +48,19 @@ export function BillingSettingsView() {
   const dispatch = useAppDispatch();
   const searchParams = useSearchParams();
   const reduxOrgId = useAppSelector(selectActiveOrgId);
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const [actionError, setActionError] = useState<string | null>(null);
   const [canceledDismissed, setCanceledDismissed] = useState(false);
   const [historyPage, setHistoryPage] = useState(1);
 
-  const isCanceled = searchParams.get("canceled") === "true" && !canceledDismissed;
+  const isCanceled =
+    searchParams.get("canceled") === "true" && !canceledDismissed;
 
   const myOrgsQuery = useMyOrganizationsQuery();
   const orgs = myOrgsQuery.data ?? [];
   const storedOrReduxOrgId = reduxOrgId ?? getStoredOrgId();
   const resolvedOrgId = myOrgsQuery.isSuccess
-    ? (orgs.find((o) => o.id === storedOrReduxOrgId)?.id ??
-      orgs[0]?.id ??
-      null)
+    ? (orgs.find((o) => o.id === storedOrReduxOrgId)?.id ?? orgs[0]?.id ?? null)
     : (storedOrReduxOrgId ?? null);
 
   useEffect(() => {
@@ -169,6 +169,31 @@ export function BillingSettingsView() {
       setActionError(parsed.message);
       message.error(parsed.message);
     }
+  };
+
+  const handleCancelSubscription = () => {
+    modal.confirm({
+      title: "Cancel your PRO subscription?",
+      content:
+        "Your Stripe subscription will be canceled immediately, and your organization will move to the Free plan with Free plan limits.",
+      okText: "Cancel subscription",
+      okButtonProps: { danger: true },
+      cancelText: "Keep PRO",
+      onOk: async () => {
+        setActionError(null);
+        try {
+          await checkoutMutation.mutateAsync("FREE");
+          message.success(
+            "Your subscription was canceled. Your organization is now on the Free plan.",
+          );
+        } catch (error) {
+          const parsed = parseApiError(error);
+          setActionError(parsed.message);
+          message.error(parsed.message);
+          throw error;
+        }
+      },
+    });
   };
 
   const historyColumns: ColumnsType<BillingHistoryItem> = [
@@ -307,6 +332,16 @@ export function BillingSettingsView() {
                   onClick={() => void handleManageSubscription()}
                 >
                   Manage Subscription
+                </AppButton>
+              )}
+              {isPro && (
+                <AppButton
+                  variant="destructive"
+                  icon={<StopOutlined />}
+                  loading={checkoutMutation.isPending}
+                  onClick={handleCancelSubscription}
+                >
+                  Cancel Subscription
                 </AppButton>
               )}
             </Flex>

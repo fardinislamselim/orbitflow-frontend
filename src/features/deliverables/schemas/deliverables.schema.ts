@@ -13,16 +13,25 @@ export const submitDeliverableSchema = z.object({
     .trim()
     .min(1, "Deliverable title is required")
     .max(200, "Title must be at most 200 characters"),
-  description: z.string().trim().max(5000),
-  changeNote: z.string().trim().max(2000),
+  description: z
+    .string()
+    .trim()
+    .max(5000, "Description must be at most 5000 characters"),
+  changeNote: z
+    .string()
+    .trim()
+    .max(2000, "Submission notes must be at most 2000 characters"),
   fileUrl: z
     .string()
     .trim()
     .refine(
-      (val) => val === "" || /^https?:\/\/.+/.test(val),
-      "Enter a valid file URL",
+      (val) => val === "" || /^https:\/\/.+/.test(val),
+      "File URL must start with https://",
     ),
-  fileName: z.string().trim().max(255),
+  fileName: z
+    .string()
+    .trim()
+    .max(255, "File name must be at most 255 characters"),
 });
 
 export type SubmitDeliverableFormValues = z.infer<
@@ -30,15 +39,21 @@ export type SubmitDeliverableFormValues = z.infer<
 >;
 
 export const uploadVersionSchema = z.object({
-  changeNote: z.string().trim().max(2000),
+  changeNote: z
+    .string()
+    .trim()
+    .max(2000, "Change note must be at most 2000 characters"),
   fileUrl: z
     .string()
     .trim()
     .refine(
-      (val) => val === "" || /^https?:\/\/.+/.test(val),
-      "Enter a valid file URL",
+      (val) => val === "" || /^https:\/\/.+/.test(val),
+      "File URL must start with https://",
     ),
-  fileName: z.string().trim().max(255),
+  fileName: z
+    .string()
+    .trim()
+    .max(255, "File name must be at most 255 characters"),
 });
 
 export type UploadVersionFormValues = z.infer<typeof uploadVersionSchema>;

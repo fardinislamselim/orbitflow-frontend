@@ -217,6 +217,7 @@ export interface TaskAttachment {
   publicId: string | null;
   mimeType: string;
   size: number | null;
+  visibility: "INTERNAL" | "CLIENT_VISIBLE";
   createdAt: string;
   uploader: TaskUserSummary;
 }

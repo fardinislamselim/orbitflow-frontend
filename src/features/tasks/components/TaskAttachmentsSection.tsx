@@ -155,9 +155,7 @@ export function TaskAttachmentsSection({ taskId }: { taskId: string }) {
             {attachments.map((item) => {
               const canDelete =
                 item.uploadedBy === currentUserId || isManager;
-              const visibilityStatus = item.commentId
-                ? "CLIENT_VISIBLE"
-                : "INTERNAL";
+              const visibilityStatus = item.visibility;
 
               return (
                 <Flex
@@ -213,11 +211,7 @@ export function TaskAttachmentsSection({ taskId }: { taskId: string }) {
                         </Text>
                         <StatusBadge
                           status={visibilityStatus}
-                          label={
-                            visibilityStatus === "CLIENT_VISIBLE"
-                              ? "Shared"
-                              : "Internal"
-                          }
+                          label={visibilityStatus}
                         />
                       </Space>
                     </Flex>

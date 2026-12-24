@@ -8,6 +8,8 @@ export interface NotificationItem {
   message: string;
   entityType?: string | null;
   entityId?: string | null;
+  /** Page the notification is about; null when there is nothing to open. */
+  link?: string | null;
   isRead: boolean;
   readAt?: string | null;
   createdAt: string;

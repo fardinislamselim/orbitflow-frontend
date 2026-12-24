@@ -5,6 +5,7 @@ import { App } from "antd";
 import { parseApiError } from "@/lib/api/client";
 import { timeEntriesApi } from "../api/time-entries.api";
 import type {
+  BurnRateFilters,
   CapacityFilters,
   CreateTimeEntryPayload,
   StartTimerPayload,
@@ -22,6 +23,8 @@ export const timeEntryKeys = {
     [...timeEntryKeys.lists(), filters ?? {}] as const,
   taskSummary: (taskId: string) =>
     [...timeEntryKeys.all, "task-summary", taskId] as const,
+  burnRate: (workspaceId: string, filters?: BurnRateFilters) =>
+    [...timeEntryKeys.all, "burn-rate", workspaceId, filters ?? {}] as const,
   capacity: (filters?: CapacityFilters) =>
     [...timeEntryKeys.all, "capacity", filters ?? {}] as const,
 };
@@ -50,6 +53,19 @@ export function useTaskTimeSummary(taskId: string | null | undefined) {
       return (await timeEntriesApi.getTaskSummary(taskId)).data;
     },
     enabled: Boolean(taskId),
+  });
+}
+
+export function useWorkspaceBurnRate(
+  workspaceId: string,
+  filters?: BurnRateFilters,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: timeEntryKeys.burnRate(workspaceId, filters),
+    queryFn: async () =>
+      (await timeEntriesApi.getBurnRate(workspaceId, filters)).data,
+    enabled,
   });
 }
 

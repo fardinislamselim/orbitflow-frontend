@@ -32,12 +32,10 @@ import {
   StatusBadge,
 } from "@/components/ui";
 import { useMe } from "@/features/auth/hooks/use-auth";
-import {
-  getStoredOrgId,
-  persistActiveOrgId,
-} from "@/features/organizations/api/organizations.api";
+import { persistActiveOrgId } from "@/features/organizations/api/organizations.api";
 import { useMyOrganizationsQuery } from "@/features/organizations/hooks/use-organizations";
 import { isOrgAdminRole } from "@/features/organizations/utils/roles";
+import { useStoredOrgId } from "@/features/workspaces/hooks/use-stored-org-id";
 import { parseApiError } from "@/lib/api/client";
 import {
   selectActiveOrgId,
@@ -201,7 +199,8 @@ export function ProjectsDirectoryView() {
   const meQuery = useMe();
   const myOrgsQuery = useMyOrganizationsQuery();
   const orgs = myOrgsQuery.data ?? [];
-  const storedOrReduxOrgId = reduxOrgId ?? getStoredOrgId();
+  const storedOrgId = useStoredOrgId();
+  const storedOrReduxOrgId = reduxOrgId ?? storedOrgId;
   const resolvedOrgId = myOrgsQuery.isSuccess
     ? (orgs.find((o) => o.id === storedOrReduxOrgId)?.id ??
       orgs[0]?.id ??

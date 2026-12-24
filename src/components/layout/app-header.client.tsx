@@ -5,7 +5,6 @@ import {
   DownOutlined,
   LogoutOutlined,
   MenuOutlined,
-  SearchOutlined,
   SettingOutlined,
   UserOutlined,
 } from "@ant-design/icons";
@@ -13,21 +12,22 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { MenuProps } from "antd";
 import { Badge, Button, Dropdown, Popover } from "antd";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo } from "react";
 import { StatusBadge, ThemeToggle, UserAvatar } from "@/components/ui";
+import { isClientRole } from "@/constants/routes";
 import { clearAuthSession } from "@/features/auth/api/auth.api";
 import { useLogoutMutation, useMe } from "@/features/auth/hooks/use-auth";
 import {
   useMarkNotificationReadMutation,
   useNotificationsQuery,
 } from "@/features/notifications/hooks/use-notifications";
+import { getNotificationHref } from "@/features/notifications/utils/notification-href";
 import {
   getStoredOrgId,
   persistActiveOrgId,
 } from "@/features/organizations/api/organizations.api";
 import { useMyOrganizationsQuery } from "@/features/organizations/hooks/use-organizations";
-import { queryKeys } from "@/lib/query/query-keys";
 import {
   resetNotificationsUi,
   resetTasksUi,
@@ -42,6 +42,8 @@ import {
   useAppSelector,
 } from "@/store";
 import { orbitflowRadius, orbitflowSpacing, orbitflowTypography } from "@/theme/tokens";
+import { AppSearch } from "./app-search.client";
+import { getPageTitle } from "./page-title";
 
 interface AppHeaderProps {
   breadcrumbLabel?: string;
@@ -49,10 +51,11 @@ interface AppHeaderProps {
 }
 
 export function AppHeader({
-  breadcrumbLabel = "Workspace",
+  breadcrumbLabel,
   onOpenMobileMenu,
 }: AppHeaderProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const queryClient = useQueryClient();
   const dispatch = useAppDispatch();
   const reduxOrgId = useAppSelector(selectActiveOrgId);
@@ -104,14 +107,16 @@ export function AppHeader({
   const userAvatarSrc = meQuery.data?.avatar ?? meQuery.data?.avatarUrl ?? null;
 
   const handleSelectOrg = (orgId: string) => {
+    if (orgId === resolvedOrgId) return;
     persistActiveOrgId(orgId);
     dispatch(setActiveOrgId(orgId));
-    void queryClient.invalidateQueries({ queryKey: queryKeys.workspaces.all });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.projects.all });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all });
-    void queryClient.invalidateQueries({
-      queryKey: queryKeys.organizations.details(),
-    });
+    dispatch(resetTasksUi());
+    // Everything in the cache belongs to the old organization: drop it all and
+    // load again what is on screen.
+    void queryClient.resetQueries();
+    // A project or workspace of the old organization does not exist in the new one.
+    const itemPage = /^\/(projects|workspaces)\/./.exec(pathname);
+    if (itemPage) router.push(`/${itemPage[1]}`);
   };
 
   const handleLogout = async () => {
@@ -240,7 +245,10 @@ export function AppHeader({
                   void markReadMutation.mutateAsync(item.id);
                 }
                 dispatch(setNotificationPopoverOpen(false));
-                router.push("/notifications");
+                router.push(
+                  getNotificationHref(item, isClientRole(activeOrg?.role)) ??
+                    "/notifications",
+                );
               }}
               style={{
                 width: "100%",
@@ -350,7 +358,7 @@ export function AppHeader({
             textOverflow: "ellipsis",
           }}
         >
-          {breadcrumbLabel}
+          {breadcrumbLabel ?? getPageTitle(pathname)}
         </span>
       </div>
 
@@ -362,48 +370,7 @@ export function AppHeader({
           flexShrink: 0,
         }}
       >
-        <button
-          type="button"
-          className="of-search-trigger"
-          aria-label="Search tasks and projects"
-          style={{
-            width: 240,
-            height: 36,
-            paddingInline: 10,
-            borderRadius: orbitflowRadius.md,
-            backgroundColor: "var(--of-surface)",
-            border: "1px solid var(--of-border)",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: orbitflowSpacing.gutterSm,
-            color: "var(--of-on-surface-muted)",
-            cursor: "pointer",
-          }}
-        >
-          <span
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: orbitflowSpacing.gutterXs,
-              fontSize: orbitflowTypography.scale.bodyMd.fontSize,
-            }}
-          >
-            <SearchOutlined />
-            <span>Search tasks...</span>
-          </span>
-          <kbd
-            style={{
-              padding: "1px 6px",
-              borderRadius: orbitflowRadius.sm,
-              backgroundColor: "var(--of-surface-card)",
-              border: "1px solid var(--of-border)",
-              fontFamily: "var(--font-source-code-pro), monospace",
-              fontSize: 11,
-            }}
-          >
-            ⌘K
-          </kbd>
-        </button>
+        <AppSearch orgId={resolvedOrgId} />
 
         <Popover
           content={notificationContent}

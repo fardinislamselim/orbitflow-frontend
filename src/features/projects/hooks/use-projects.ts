@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient,
@@ -28,7 +27,9 @@ export function useProjectsQuery(
     ] as const,
     queryFn: () => projectsApi.getProjects(filters),
     enabled: Boolean(orgId),
-    placeholderData: keepPreviousData,
+    // Keep the old page while the next one loads, but never across organizations.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey.at(-1) === orgId ? previous : undefined,
   });
 }
 

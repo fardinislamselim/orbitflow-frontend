@@ -1,9 +1,9 @@
 "use client";
 
 import { PlusOutlined, SearchOutlined } from "@ant-design/icons";
-import { Checkbox, Flex, Input, Progress, Typography } from "antd";
+import { Alert, Checkbox, Flex, Input, Typography } from "antd";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AppButton,
   AppCard,
@@ -12,16 +12,18 @@ import {
   PageHeader,
   StatusBadge,
 } from "@/components/ui";
-import {
-  getStoredOrgId,
-  persistActiveOrgId,
-} from "@/features/organizations/api/organizations.api";
+import { persistActiveOrgId } from "@/features/organizations/api/organizations.api";
 import { useMyOrganizationsQuery } from "@/features/organizations/hooks/use-organizations";
+import { parseApiError } from "@/lib/api/client";
 import { selectActiveOrgId, setActiveOrgId, useAppDispatch, useAppSelector } from "@/store";
 import { orbitflowRadius, orbitflowSpacing, orbitflowTypography } from "@/theme/tokens";
+import { useRetryFailed } from "../hooks/use-retry-failed";
+import { useStoredOrgId } from "../hooks/use-stored-org-id";
+import { useCanManageWorkspaces } from "../hooks/use-workspace-access";
 import { useWorkspacesQuery } from "../hooks/use-workspaces";
 import type { WorkspaceType } from "../types/workspaces.types";
 import { CreateWorkspaceModal } from "./CreateWorkspaceModal";
+import { RetainerUsage } from "./RetainerUsage";
 
 const { Text } = Typography;
 
@@ -38,8 +40,8 @@ export function WorkspacesDirectory() {
 
   const orgsQuery = useMyOrganizationsQuery();
   const orgs = orgsQuery.data ?? [];
-  const resolvedOrgId =
-    reduxOrgId ?? getStoredOrgId() ?? orgs[0]?.id ?? null;
+  const storedOrgId = useStoredOrgId();
+  const resolvedOrgId = reduxOrgId ?? storedOrgId ?? orgs[0]?.id ?? null;
 
   useEffect(() => {
     if (resolvedOrgId && resolvedOrgId !== reduxOrgId) {
@@ -48,15 +50,8 @@ export function WorkspacesDirectory() {
     }
   }, [resolvedOrgId, reduxOrgId, dispatch]);
 
-  const activeOrg = useMemo(
-    () => orgs.find((o) => o.id === resolvedOrgId) ?? orgs[0] ?? null,
-    [orgs, resolvedOrgId],
-  );
-
-  const canManage =
-    !activeOrg?.role ||
-    activeOrg.role === "ORG_ADMIN" ||
-    activeOrg.role === "PROJECT_MANAGER";
+  const canManage = useCanManageWorkspaces();
+  const retryFailed = useRetryFailed();
 
   const workspacesQuery = useWorkspacesQuery(
     {
@@ -68,6 +63,7 @@ export function WorkspacesDirectory() {
   );
 
   const workspaces = workspacesQuery.data ?? [];
+  const loadError = orgsQuery.error ?? workspacesQuery.error;
 
   return (
     <Flex vertical gap={orbitflowSpacing.gutterLg}>
@@ -75,7 +71,7 @@ export function WorkspacesDirectory() {
         title="Workspaces"
         subtitle="Organize internal teams and client collaborations separately."
         actions={
-          canManage && resolvedOrgId ? (
+          canManage ? (
             <AppButton
               variant="primary"
               icon={<PlusOutlined />}
@@ -164,6 +160,18 @@ export function WorkspacesDirectory() {
           <LoadingSkeleton variant="card" />
           <LoadingSkeleton variant="card" />
         </div>
+      ) : loadError ? (
+        <Alert
+          type="error"
+          showIcon
+          title="Failed to load workspaces"
+          description={parseApiError(loadError).message}
+          action={
+            <AppButton size="small" variant="secondary" onClick={retryFailed}>
+              Retry
+            </AppButton>
+          }
+        />
       ) : !resolvedOrgId ? (
         <EmptyState
           title="No organization selected"
@@ -180,7 +188,9 @@ export function WorkspacesDirectory() {
           description={
             search.trim() || typeFilter !== "ALL" || showArchived
               ? "Try adjusting your search or workspace filters."
-              : "Create your first workspace to organize projects and team members."
+              : canManage
+                ? "Create your first workspace to organize projects and team members."
+                : "You have not been added to a workspace yet."
           }
           action={
             canManage ? (
@@ -232,37 +242,11 @@ export function WorkspacesDirectory() {
                 </Text>
 
                 {ws.type === "CLIENT" && ws.monthlyRetainerHours ? (
-                  <Flex
-                    vertical
-                    gap={4}
-                    style={{ marginTop: orbitflowSpacing.gutterXs }}
-                  >
-                    <Flex justify="space-between">
-                      <Text
-                        style={{
-                          fontSize: 12,
-                          color: "var(--of-on-surface-muted)",
-                        }}
-                      >
-                        Monthly Retainer
-                      </Text>
-                      <Text
-                        style={{
-                          fontSize: 12,
-                          color: "var(--of-on-surface-secondary)",
-                          fontVariantNumeric: "tabular-nums",
-                        }}
-                      >
-                        {ws.monthlyRetainerHours} hrs / mo
-                      </Text>
-                    </Flex>
-                    <Progress
-                      percent={100}
-                      showInfo={false}
-                      size="small"
-                      strokeColor="var(--of-primary)"
-                    />
-                  </Flex>
+                  <RetainerUsage
+                    workspaceId={ws.id}
+                    retainerHours={ws.monthlyRetainerHours}
+                    canSeeUsage={canManage}
+                  />
                 ) : null}
               </Flex>
 

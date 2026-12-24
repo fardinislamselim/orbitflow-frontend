@@ -2,6 +2,7 @@
 
 import { CheckOutlined, DeleteOutlined } from "@ant-design/icons";
 import { Alert, App, Flex, Pagination, Space, Typography } from "antd";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   AppButton,
@@ -12,8 +13,15 @@ import {
   PageHeader,
   StatusBadge,
 } from "@/components/ui";
+import { isClientRole } from "@/constants/routes";
+import { useMyOrganizationsQuery } from "@/features/organizations/hooks/use-organizations";
 import { parseApiError } from "@/lib/api/client";
-import { setUnreadCount, useAppDispatch } from "@/store";
+import {
+  selectActiveOrgId,
+  setUnreadCount,
+  useAppDispatch,
+  useAppSelector,
+} from "@/store";
 import {
   orbitflowRadius,
   orbitflowSpacing,
@@ -26,6 +34,7 @@ import {
   useNotificationsQuery,
 } from "../hooks/use-notifications";
 import type { NotificationItem } from "../types/notifications.types";
+import { getNotificationHref } from "../utils/notification-href";
 
 const { Text } = Typography;
 
@@ -33,6 +42,12 @@ type FilterTab = "ALL" | "UNREAD";
 
 export function NotificationsCenterView() {
   const dispatch = useAppDispatch();
+  const router = useRouter();
+  const activeOrgId = useAppSelector(selectActiveOrgId);
+  const orgs = useMyOrganizationsQuery().data ?? [];
+  const isClient = isClientRole(
+    (orgs.find((org) => org.id === activeOrgId) ?? orgs[0])?.role,
+  );
   const { message } = App.useApp();
   const [filter, setFilter] = useState<FilterTab>("ALL");
   const [page, setPage] = useState(1);
@@ -73,6 +88,11 @@ export function NotificationsCenterView() {
     } catch (error) {
       message.error(parseApiError(error).message);
     }
+  };
+
+  const handleOpen = (item: NotificationItem, href: string) => {
+    if (!item.isRead) void handleMarkRead(item.id);
+    router.push(href);
   };
 
   const handleConfirmDelete = async () => {
@@ -179,83 +199,110 @@ export function NotificationsCenterView() {
         />
       ) : (
         <AppCard padding="md" style={{ padding: 0, overflow: "hidden" }}>
-          <Space
-            orientation="vertical"
-            size={0}
-            style={{ width: "100%" }}
-          >
-            {items.map((item) => (
-              <Flex
-                key={item.id}
-                justify="space-between"
-                align="center"
-                wrap="wrap"
-                gap={orbitflowSpacing.gutterMd}
-                style={{
-                  padding: `${orbitflowSpacing.gutterMd}px ${orbitflowSpacing.gutterLg}px`,
-                  borderBottom: "1px solid var(--of-border-subtle)",
-                  backgroundColor: item.isRead
-                    ? "transparent"
-                    : "var(--of-surface)",
-                }}
-              >
-                <Flex vertical gap={4} style={{ flex: 1, minWidth: 220 }}>
-                  <Flex align="center" gap={8}>
-                    {!item.isRead && (
-                      <span
-                        style={{
-                          width: 8,
-                          height: 8,
-                          borderRadius: orbitflowRadius.full,
-                          backgroundColor: "var(--of-primary)",
-                          display: "inline-block",
-                        }}
-                      />
-                    )}
+          <Space orientation="vertical" size={0} style={{ width: "100%" }}>
+            {items.map((item) => {
+              const href = getNotificationHref(item, isClient);
+              return (
+                <Flex
+                  key={item.id}
+                  justify="space-between"
+                  align="center"
+                  wrap="wrap"
+                  gap={orbitflowSpacing.gutterMd}
+                  style={{
+                    padding: `${orbitflowSpacing.gutterMd}px ${orbitflowSpacing.gutterLg}px`,
+                    borderBottom: "1px solid var(--of-border-subtle)",
+                    backgroundColor: item.isRead
+                      ? "transparent"
+                      : "var(--of-surface)",
+                  }}
+                >
+                  <Flex vertical gap={4} style={{ flex: 1, minWidth: 220 }}>
+                    <Flex align="center" gap={8}>
+                      {!item.isRead && (
+                        <span
+                          style={{
+                            width: 8,
+                            height: 8,
+                            borderRadius: orbitflowRadius.full,
+                            backgroundColor: "var(--of-primary)",
+                            display: "inline-block",
+                          }}
+                        />
+                      )}
+                      {href ? (
+                        <button
+                          type="button"
+                          onClick={() => handleOpen(item, href)}
+                          style={{
+                            padding: 0,
+                            border: "none",
+                            background: "none",
+                            font: "inherit",
+                            textAlign: "left",
+                            cursor: "pointer",
+                            fontWeight: item.isRead ? 500 : 600,
+                            color: "var(--of-on-surface)",
+                          }}
+                        >
+                          {item.title}
+                        </button>
+                      ) : (
+                        <Text
+                          style={{
+                            fontWeight: item.isRead ? 500 : 600,
+                            color: "var(--of-on-surface)",
+                          }}
+                        >
+                          {item.title}
+                        </Text>
+                      )}
+                      <StatusBadge status="INTERNAL" label={item.type} />
+                    </Flex>
+                    <Text style={{ color: "var(--of-on-surface-secondary)" }}>
+                      {item.message}
+                    </Text>
                     <Text
                       style={{
-                        fontWeight: item.isRead ? 500 : 600,
-                        color: "var(--of-on-surface)",
+                        fontSize: 12,
+                        color: "var(--of-on-surface-muted)",
                       }}
                     >
-                      {item.title}
+                      {new Date(item.createdAt).toLocaleString()}
                     </Text>
-                    <StatusBadge status="INTERNAL" label={item.type} />
                   </Flex>
-                  <Text style={{ color: "var(--of-on-surface-secondary)" }}>
-                    {item.message}
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: 12,
-                      color: "var(--of-on-surface-muted)",
-                    }}
-                  >
-                    {new Date(item.createdAt).toLocaleString()}
-                  </Text>
-                </Flex>
 
-                <Flex align="center" gap={orbitflowSpacing.gutterXs}>
-                  {!item.isRead && (
+                  <Flex align="center" gap={orbitflowSpacing.gutterXs}>
+                    {href && (
+                      <AppButton
+                        variant="secondary"
+                        size="small"
+                        onClick={() => handleOpen(item, href)}
+                      >
+                        Open
+                      </AppButton>
+                    )}
+                    {!item.isRead && (
+                      <AppButton
+                        variant="ghost"
+                        size="small"
+                        onClick={() => void handleMarkRead(item.id)}
+                      >
+                        Mark Read
+                      </AppButton>
+                    )}
                     <AppButton
                       variant="ghost"
                       size="small"
-                      onClick={() => void handleMarkRead(item.id)}
-                    >
-                      Mark Read
-                    </AppButton>
-                  )}
-                  <AppButton
-                    variant="ghost"
-                    size="small"
-                    icon={<DeleteOutlined />}
-                    aria-label="Delete notification"
-                    onClick={() => setToDelete(item)}
-                    style={{ color: "var(--of-error-fg)" }}
-                  />
+                      icon={<DeleteOutlined />}
+                      aria-label="Delete notification"
+                      onClick={() => setToDelete(item)}
+                      style={{ color: "var(--of-error-fg)" }}
+                    />
+                  </Flex>
                 </Flex>
-              </Flex>
-            ))}
+              );
+            })}
           </Space>
         </AppCard>
       )}

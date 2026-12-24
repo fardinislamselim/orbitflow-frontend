@@ -1,7 +1,7 @@
 "use client";
 
 import { PlusOutlined } from "@ant-design/icons";
-import { Flex, Space, Table, Typography } from "antd";
+import { Alert, Flex, Space, Table, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -27,8 +27,11 @@ import {
 } from "@/features/organizations/api/organizations.api";
 import { CreateOrganizationModal } from "@/features/organizations/components/CreateOrganizationModal";
 import { useMyOrganizationsQuery } from "@/features/organizations/hooks/use-organizations";
+import { parseApiError } from "@/lib/api/client";
 import { selectActiveOrgId, setActiveOrgId, useAppDispatch, useAppSelector } from "@/store";
 import { orbitflowSpacing, orbitflowTypography } from "@/theme/tokens";
+import { useRetryFailed } from "../hooks/use-retry-failed";
+import { useCanManageWorkspaces } from "../hooks/use-workspace-access";
 import { useWorkspacesQuery } from "../hooks/use-workspaces";
 import type { WorkspaceSummary } from "../types/workspaces.types";
 import { CreateWorkspaceModal } from "./CreateWorkspaceModal";
@@ -62,6 +65,10 @@ export function CommandDashboard() {
     () => orgs.find((o) => o.id === resolvedOrgId) ?? orgs[0] ?? null,
     [orgs, resolvedOrgId],
   );
+
+  const canManage = useCanManageWorkspaces();
+  const retryFailed = useRetryFailed();
+  const canInvite = canManage && activeOrg?.role !== "PROJECT_MANAGER";
 
   const workspacesQuery = useWorkspacesQuery(
     { isArchived: false },
@@ -155,6 +162,23 @@ export function CommandDashboard() {
     return <LoadingSkeleton variant="page" rows={5} />;
   }
 
+  const loadError = orgsQuery.error ?? workspacesQuery.error;
+  if (loadError) {
+    return (
+      <Alert
+        type="error"
+        showIcon
+        title="Failed to load the dashboard"
+        description={parseApiError(loadError).message}
+        action={
+          <AppButton size="small" variant="secondary" onClick={retryFailed}>
+            Retry
+          </AppButton>
+        }
+      />
+    );
+  }
+
   if (!resolvedOrgId) {
     return (
       <>
@@ -186,16 +210,20 @@ export function CommandDashboard() {
         subtitle={`Overview of ${activeOrg?.name ?? "your organization"} workspaces, projects, and client retainers.`}
         actions={
           <Space size="small" wrap>
-            <AppButton
-              variant="secondary"
-              icon={<PlusOutlined />}
-              onClick={() => setCreateWorkspaceOpen(true)}
-            >
-              New Workspace
-            </AppButton>
-            <Link href="/settings/members">
-              <AppButton variant="primary">Invite Member</AppButton>
-            </Link>
+            {canManage ? (
+              <AppButton
+                variant="secondary"
+                icon={<PlusOutlined />}
+                onClick={() => setCreateWorkspaceOpen(true)}
+              >
+                New Workspace
+              </AppButton>
+            ) : null}
+            {canInvite ? (
+              <Link href="/settings/members">
+                <AppButton variant="primary">Invite Member</AppButton>
+              </Link>
+            ) : null}
           </Space>
         }
       />
@@ -305,8 +333,9 @@ export function CommandDashboard() {
 
             {workspaces.length === 0 ? (
               <Text style={{ color: "var(--of-on-surface-muted)" }}>
-                No workspaces created yet. Click &ldquo;New Workspace&rdquo; to
-                get started.
+                {canManage
+                  ? "No workspaces created yet. Click “New Workspace” to get started."
+                  : "You have not been added to a workspace yet."}
               </Text>
             ) : (
               <Space

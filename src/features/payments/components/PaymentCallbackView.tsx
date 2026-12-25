@@ -51,7 +51,12 @@ export function PaymentCallbackView({
         ? "Missing payment session ID. Unable to verify checkout."
         : verifyQuery.isError
           ? parseApiError(verifyQuery.error).message
-          : "Payment session could not be verified.";
+          : verifyQuery.data?.status &&
+              ["canceled", "incomplete_expired", "incomplete", "unpaid"].includes(
+                verifyQuery.data.status,
+              )
+            ? "This Stripe subscription is no longer active, so PRO was not activated."
+            : "Payment session could not be verified.";
 
       return (
         <Flex

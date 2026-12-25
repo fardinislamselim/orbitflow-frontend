@@ -66,6 +66,50 @@ export function AuthCardLayout({
         padding: orbitflowSpacing.gutterLg,
       }}
     >
+{/* Top Left Brand Logo */}
+<div
+  style={{
+    position: "absolute",
+    top: orbitflowSpacing.gutterMd,
+    left: orbitflowSpacing.gutterMd,
+  }}
+>
+  <Link
+    href="/"
+    style={{
+      display: "inline-flex",
+      alignItems: "center",
+      gap: 10,
+      textDecoration: "none",
+    }}
+  >
+    <div
+      style={{
+        width: 36,
+        height: 36,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: orbitflowRadius.sm,
+        backgroundColor: "var(--of-primary)",
+      }}
+    >
+      <OrbitFlowBrandMark />
+    </div>
+
+    <span
+      style={{
+        fontSize: 19,
+        fontWeight: 700,
+        letterSpacing: "-0.5px",
+        color: "var(--of-on-surface)",
+      }}
+    >
+      OrbitFlow
+    </span>
+  </Link>
+</div>
+     
       <div
         style={{
           position: "absolute",

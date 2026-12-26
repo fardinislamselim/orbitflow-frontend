@@ -10,7 +10,9 @@ export default function robots(): MetadataRoute.Robots {
         allow: [
           "/",
           "/pricing",
+          "/features",
           "/about",
+          "/contact",
           "/privacy",
           "/privacy-policy",
           "/terms",

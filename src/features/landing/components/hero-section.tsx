@@ -75,7 +75,7 @@ export function HeroSection() {
           }}
         >
           Separate internal sprints from client-visible deliverables with
-          structured approvals and zero context switching.
+          structured review and feedback.
         </p>
       </div>
 

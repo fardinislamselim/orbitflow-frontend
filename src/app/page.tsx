@@ -18,7 +18,7 @@ import { orbitflowSpacing } from "@/theme/tokens";
 export const metadata: Metadata = {
   title: "OrbitFlow — Multi-Tenant Project Management & Client Collaboration",
   description:
-    "Separate internal sprints from client-visible deliverables with structured approvals, 6-tier RBAC, and zero context switching.",
+    "Organize internal work, client-visible updates, and deliverable reviews in one workspace.",
 };
 
 export default function HomePage() {

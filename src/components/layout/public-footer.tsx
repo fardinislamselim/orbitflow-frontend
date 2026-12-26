@@ -27,7 +27,7 @@ const FOOTER_COLUMNS = [
   },
   {
     heading: "Legal",
-    links: [{ label: "Privacy Policy", href: "/privacy" }],
+    links: [{ label: "Privacy Policy", href: "/privacy-policy" }],
   },
 ] as const;
 

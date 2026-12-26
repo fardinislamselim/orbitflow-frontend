@@ -37,7 +37,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.5,
     },
     {
-      url: `${SITE_URL}/privacy`,
+      url: `${SITE_URL}/privacy-policy`,
       lastModified,
       changeFrequency: "monthly",
       priority: 0.4,

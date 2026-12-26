@@ -3,6 +3,7 @@ import { PublicFooter } from "@/components/layout/public-footer";
 import { PublicNavbar } from "@/components/layout/public-navbar";
 import { SectionContainer } from "@/components/ui";
 import { CollaborationSection } from "@/features/landing/components/collaboration-section";
+import { FeatureDetailsSection } from "@/features/landing/components/feature-details-section";
 import { FeaturesPageIntro } from "@/features/landing/components/features-page-intro";
 import { FeaturesSection } from "@/features/landing/components/features-section";
 import { HowItWorksSection } from "@/features/landing/components/how-it-works-section";
@@ -36,6 +37,7 @@ export default function FeaturesPage() {
         >
           <FeaturesPageIntro />
           <FeaturesSection />
+          <FeatureDetailsSection />
           <HowItWorksSection />
           <CollaborationSection />
           <TrustSecuritySection />

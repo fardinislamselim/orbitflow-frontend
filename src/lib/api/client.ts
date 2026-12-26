@@ -12,34 +12,58 @@ interface AuthContextHandlers {
   onUnauthorized?: () => void;
 }
 
-const PUBLIC_OR_AUTH_PATHS = [
+const PUBLIC_EXACT_PATHS = [
+  "/",
+  "/pricing",
+  "/about",
+  "/privacy",
+  "/unauthorized",
+];
+
+const PUBLIC_OR_AUTH_PREFIXES = [
+  "/payment",
   "/login",
   "/register",
   "/verify-email",
+  "/set-password",
   "/forgot-password",
   "/verify-reset-otp",
   "/reset-password",
   "/accept-invitation",
 ];
 
+let refreshPromise: Promise<boolean> | null = null;
+let isRedirectingToLogin = false;
+
+const defaultRedirectOnUnauthorized = () => {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(ORG_ID_KEY);
+  const { pathname, search } = window.location;
+  if (
+    PUBLIC_EXACT_PATHS.includes(pathname) ||
+    PUBLIC_OR_AUTH_PREFIXES.some((p) => pathname.startsWith(p))
+  ) {
+    return;
+  }
+  if (isRedirectingToLogin) {
+    return;
+  }
+  isRedirectingToLogin = true;
+  const target = `${pathname}${search}`;
+  window.location.assign(
+    `/login?sessionExpired=1&redirect=${encodeURIComponent(target)}`,
+  );
+};
+
 const defaultHandlers: AuthContextHandlers = {
   getOrganizationId: () => {
     if (typeof window === "undefined") return null;
     return window.localStorage.getItem(ORG_ID_KEY);
   },
-  onUnauthorized: () => {
-    if (typeof window === "undefined") return;
-    const { pathname, search } = window.location;
-    if (PUBLIC_OR_AUTH_PATHS.some((p) => pathname.startsWith(p))) {
-      return;
-    }
-    const target = `${pathname}${search}`;
-    window.location.assign(`/login?redirect=${encodeURIComponent(target)}`);
-  },
+  onUnauthorized: defaultRedirectOnUnauthorized,
 };
 
 let authHandlers: AuthContextHandlers = defaultHandlers;
-let refreshPromise: Promise<boolean> | null = null;
 
 export function configureApiAuth(handlers: Partial<AuthContextHandlers>): void {
   authHandlers = { ...authHandlers, ...handlers };

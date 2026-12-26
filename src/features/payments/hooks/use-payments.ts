@@ -12,6 +12,16 @@ export function useSubscriptionQuery() {
   });
 }
 
+export function useBillingHistoryQuery(params?: {
+  page?: number;
+  limit?: number;
+}) {
+  return useQuery({
+    queryKey: [...queryKeys.payments.all, "history", params] as const,
+    queryFn: () => paymentsApi.getBillingHistory(params),
+  });
+}
+
 export function useVerifyPaymentSessionQuery(sessionId?: string) {
   return useQuery({
     queryKey: [...queryKeys.payments.all, "verify", sessionId ?? ""] as const,
@@ -30,5 +40,11 @@ export function useCheckoutMutation() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.payments.all });
     },
+  });
+}
+
+export function usePortalSessionMutation() {
+  return useMutation({
+    mutationFn: () => paymentsApi.createPortalSession(),
   });
 }

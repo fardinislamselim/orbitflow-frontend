@@ -14,6 +14,7 @@ import type {
   RegisterPayload,
   RegisterResponse,
   ResetPasswordPayload,
+  SetPasswordPayload,
   UpdatePasswordPayload,
   VerifyEmailPayload,
   VerifyResetOtpPayload,
@@ -45,6 +46,8 @@ function syncSessionFromResponse(
 
   if (orgId) {
     persistAuthSession(orgId);
+  } else {
+    clearAuthSession();
   }
 
   if (user) {
@@ -99,10 +102,16 @@ export function useRegisterMutation() {
 }
 
 export function useVerifyEmailMutation() {
+  return useMutation({
+    mutationFn: (payload: VerifyEmailPayload) => authApi.verifyEmail(payload),
+  });
+}
+
+export function useSetPasswordMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (payload: VerifyEmailPayload) => authApi.verifyEmail(payload),
+    mutationFn: (payload: SetPasswordPayload) => authApi.setPassword(payload),
     onSuccess: (res) => {
       syncSessionFromResponse(queryClient, res);
     },

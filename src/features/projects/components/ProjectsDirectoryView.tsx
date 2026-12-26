@@ -31,11 +31,11 @@ import {
   PageHeader,
   StatusBadge,
 } from "@/components/ui";
-import {
-  getStoredOrgId,
-  persistActiveOrgId,
-} from "@/features/organizations/api/organizations.api";
+import { useMe } from "@/features/auth/hooks/use-auth";
+import { persistActiveOrgId } from "@/features/organizations/api/organizations.api";
 import { useMyOrganizationsQuery } from "@/features/organizations/hooks/use-organizations";
+import { isOrgAdminRole } from "@/features/organizations/utils/roles";
+import { useStoredOrgId } from "@/features/workspaces/hooks/use-stored-org-id";
 import { parseApiError } from "@/lib/api/client";
 import {
   selectActiveOrgId,
@@ -196,9 +196,25 @@ export function ProjectsDirectoryView() {
   const [limit, setLimit] = useState(9);
   const [createOpen, setCreateOpen] = useState(false);
 
+  const meQuery = useMe();
   const myOrgsQuery = useMyOrganizationsQuery();
   const orgs = myOrgsQuery.data ?? [];
-  const resolvedOrgId = reduxOrgId ?? getStoredOrgId() ?? orgs[0]?.id ?? null;
+  const storedOrgId = useStoredOrgId();
+  const storedOrReduxOrgId = reduxOrgId ?? storedOrgId;
+  const resolvedOrgId = myOrgsQuery.isSuccess
+    ? (orgs.find((o) => o.id === storedOrReduxOrgId)?.id ??
+      orgs[0]?.id ??
+      null)
+    : (storedOrReduxOrgId ?? null);
+
+  const activeOrgSummary =
+    orgs.find((o) => o.id === resolvedOrgId) ?? orgs[0] ?? null;
+  const effectiveRole =
+    meQuery.data?.role === "SUPER_ADMIN"
+      ? "SUPER_ADMIN"
+      : (activeOrgSummary?.role ?? meQuery.data?.role);
+  const canCreateProject =
+    isOrgAdminRole(effectiveRole) || effectiveRole === "PROJECT_MANAGER";
 
   useEffect(() => {
     if (resolvedOrgId && resolvedOrgId !== reduxOrgId) {
@@ -238,14 +254,16 @@ export function ProjectsDirectoryView() {
         title="Projects"
         subtitle="Browse workspace projects, filter by client or internal workspace, and launch boards or deliverables."
         actions={
-          <AppButton
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={() => setCreateOpen(true)}
-            disabled={!resolvedOrgId || workspaces.length === 0}
-          >
-            New Project
-          </AppButton>
+          canCreateProject ? (
+            <AppButton
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => setCreateOpen(true)}
+              disabled={!resolvedOrgId || workspaces.length === 0}
+            >
+              New Project
+            </AppButton>
+          ) : undefined
         }
       />
 
@@ -339,12 +357,14 @@ export function ProjectsDirectoryView() {
                 workspaceFilter !== "ALL" ||
                 statusFilter !== "ALL"
                   ? "No projects match your current search or filters."
-                  : workspaces.length === 0
-                    ? "Create a workspace first before creating a project."
-                    : "Get started by creating your first project in a workspace."
+                  : !canCreateProject
+                    ? "No projects assigned to you yet."
+                    : workspaces.length === 0
+                      ? "Create a workspace first before creating a project."
+                      : "Get started by creating your first project in a workspace."
               }
               action={
-                workspaces.length > 0 ? (
+                canCreateProject && workspaces.length > 0 ? (
                   <AppButton
                     type="primary"
                     icon={<PlusOutlined />}
@@ -386,15 +406,17 @@ export function ProjectsDirectoryView() {
         </>
       )}
 
-      <CreateProjectModal
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        workspaces={workspaces}
-        defaultWorkspaceId={
-          workspaceFilter !== "ALL" ? workspaceFilter : undefined
-        }
-        onCreated={(projectId) => router.push(`/projects/${projectId}`)}
-      />
+      {canCreateProject && (
+        <CreateProjectModal
+          open={createOpen}
+          onClose={() => setCreateOpen(false)}
+          workspaces={workspaces}
+          defaultWorkspaceId={
+            workspaceFilter !== "ALL" ? workspaceFilter : undefined
+          }
+          onCreated={(projectId) => router.push(`/projects/${projectId}`)}
+        />
+      )}
     </Flex>
   );
 }

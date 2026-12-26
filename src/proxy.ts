@@ -63,6 +63,15 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const isAuthRoute = (AUTH_ROUTES as readonly string[]).includes(pathname);
 
   if (isAuthRoute) {
+    if (
+      pathname === "/login" &&
+      request.nextUrl.searchParams.get("sessionExpired") === "1"
+    ) {
+      const response = NextResponse.next();
+      response.cookies.delete(ACCESS_COOKIE_NAME);
+      response.cookies.delete(REFRESH_COOKIE_NAME);
+      return response;
+    }
     if (session) {
       return redirectTo(request, getDefaultHomeForRole(session.role));
     }
@@ -111,11 +120,18 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return NextResponse.next();
   }
 
+  const isClientAllowedSettingsRoute =
+    pathname === "/settings/audit-logs" || pathname === "/settings/profile";
+
   const isInternalRoute = INTERNAL_PREFIXES.some((prefix) =>
     matchesRouteOrPrefix(pathname, prefix),
   );
 
-  if (isInternalRoute && isClientRole(effectiveRole)) {
+  if (
+    isInternalRoute &&
+    isClientRole(effectiveRole) &&
+    !isClientAllowedSettingsRoute
+  ) {
     return redirectTo(
       request,
       `/unauthorized?from=${encodeURIComponent(pathname)}`,

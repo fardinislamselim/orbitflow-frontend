@@ -223,7 +223,7 @@ export function AnalyticsChartsSection({
                       <Bar
                         dataKey="count"
                         name="Tasks"
-                        fill="var(--of-info)"
+                        fill="var(--of-client-alt-fg)"
                         radius={[4, 4, 0, 0]}
                       />
                     </BarChart>
@@ -294,19 +294,19 @@ export function AnalyticsChartsSection({
                         dataKey="inReview"
                         name="In Review"
                         stackId="workload"
-                        fill="var(--of-warning)"
+                        fill="var(--of-warning-fg)"
                       />
                       <Bar
                         dataKey="completed"
                         name="Completed"
                         stackId="workload"
-                        fill="var(--of-success)"
+                        fill="var(--of-client-fg)"
                       />
                       <Bar
                         dataKey="overdue"
                         name="Overdue"
                         stackId="workload"
-                        fill="var(--of-error)"
+                        fill="var(--of-error-fg)"
                       />
                     </BarChart>
                   </ResponsiveContainer>
@@ -386,8 +386,8 @@ export function AnalyticsChartsSection({
                         type="monotone"
                         dataKey="approved"
                         name="Approved"
-                        stroke="var(--of-success)"
-                        fill="var(--of-success)"
+                        stroke="var(--of-client-fg)"
+                        fill="var(--of-client-fg)"
                         fillOpacity={0.12}
                       />
                     </AreaChart>

@@ -18,7 +18,7 @@ import {
   Tag,
   Typography,
 } from "antd";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AppButton,
   AppCard,
@@ -86,8 +86,33 @@ export function TaskCommentsSection({
   const isClient = isClientRole(effectiveRole);
   const isManager = effectiveRole ? MANAGER_ROLES.has(effectiveRole) : false;
 
-  const commentsQuery = useTaskComments(taskId);
+  const [page, setPage] = useState(1);
+  const [loadedComments, setLoadedComments] = useState<TaskComment[]>([]);
+
+  const commentsQuery = useTaskComments(taskId, page, 50);
   const membersQuery = useProjectMembersForMention(projectId);
+  const commentsMeta = commentsQuery.data?.meta;
+
+  useEffect(() => {
+    setPage(1);
+    setLoadedComments([]);
+  }, [taskId]);
+
+  useEffect(() => {
+    const pageRows = commentsQuery.data?.data;
+    if (!pageRows) return;
+    if (page === 1) {
+      setLoadedComments(pageRows);
+      return;
+    }
+    setLoadedComments((prev) => {
+      const map = new Map(prev.map((item) => [item.id, item]));
+      for (const item of pageRows) {
+        map.set(item.id, item);
+      }
+      return Array.from(map.values());
+    });
+  }, [commentsQuery.data, page]);
 
   const createMutation = useCreateComment(taskId);
   const updateMutation = useUpdateComment(taskId);
@@ -129,9 +154,10 @@ export function TaskCommentsSection({
   };
 
   const comments = useMemo(() => {
-    const raw = commentsQuery.data ?? [];
-    return isClient ? raw.filter((c) => c.visibility === "CLIENT_VISIBLE") : raw;
-  }, [commentsQuery.data, isClient]);
+    return isClient
+      ? loadedComments.filter((c) => c.visibility === "CLIENT_VISIBLE")
+      : loadedComments;
+  }, [loadedComments, isClient]);
 
   const { topLevel, repliesByParent } = useMemo(() => {
     const roots: TaskComment[] = [];
@@ -355,7 +381,7 @@ export function TaskCommentsSection({
           ) : null}
         </Flex>
 
-        {commentsQuery.isLoading ? (
+        {commentsQuery.isLoading && loadedComments.length === 0 ? (
           <LoadingSkeleton rows={3} />
         ) : comments.length === 0 ? (
           <EmptyState
@@ -373,6 +399,18 @@ export function TaskCommentsSection({
                 </Flex>
               );
             })}
+            {commentsMeta && loadedComments.length < commentsMeta.total ? (
+              <Flex justify="center">
+                <AppButton
+                  size="small"
+                  variant="secondary"
+                  loading={commentsQuery.isFetching}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Load more ({loadedComments.length} / {commentsMeta.total})
+                </AppButton>
+              </Flex>
+            ) : null}
           </Flex>
         )}
 

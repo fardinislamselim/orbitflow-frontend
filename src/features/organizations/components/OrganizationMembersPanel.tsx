@@ -30,6 +30,7 @@ import {
   LoadingSkeleton,
   StatusBadge,
 } from "@/components/ui";
+import { useMe } from "@/features/auth/hooks/use-auth";
 import { parseApiError } from "@/lib/api/client";
 import {
   selectActiveOrgId,
@@ -62,6 +63,11 @@ import type {
   OrganizationMember,
   OrganizationRole,
 } from "../types/organizations.types";
+import {
+  canManageMemberRole,
+  getAssignableRoles,
+  isOrgAdminRole,
+} from "../utils/roles";
 
 const { Text, Title } = Typography;
 
@@ -92,10 +98,32 @@ export function OrganizationMembersPanel() {
   const [inviteToRevoke, setInviteToRevoke] =
     useState<OrganizationInvitation | null>(null);
 
+  const meQuery = useMe();
   const myOrgsQuery = useMyOrganizationsQuery();
   const orgs = myOrgsQuery.data ?? [];
-  const resolvedOrgId =
-    reduxOrgId ?? getStoredOrgId() ?? orgs[0]?.id ?? null;
+  const storedOrReduxOrgId = reduxOrgId ?? getStoredOrgId();
+  const resolvedOrgId = myOrgsQuery.isSuccess
+    ? (orgs.find((o) => o.id === storedOrReduxOrgId)?.id ??
+      orgs[0]?.id ??
+      null)
+    : (storedOrReduxOrgId ?? null);
+
+  const activeOrgSummary =
+    orgs.find((o) => o.id === resolvedOrgId) ?? orgs[0] ?? null;
+  const effectiveRole =
+    meQuery.data?.role === "SUPER_ADMIN"
+      ? "SUPER_ADMIN"
+      : (activeOrgSummary?.role ?? meQuery.data?.role);
+  const currentUserId = meQuery.data?.id;
+  const isOrgAdmin = isOrgAdminRole(effectiveRole);
+  const assignableRoleOptions = useMemo(
+    () =>
+      getAssignableRoles(effectiveRole, ORGANIZATION_ROLES).map((role) => ({
+        label: role,
+        value: role,
+      })),
+    [effectiveRole],
+  );
 
   useEffect(() => {
     if (resolvedOrgId && resolvedOrgId !== reduxOrgId) {
@@ -105,9 +133,12 @@ export function OrganizationMembersPanel() {
   }, [resolvedOrgId, reduxOrgId, dispatch]);
 
   const orgDetailQuery = useOrganizationDetailQuery(resolvedOrgId);
-  const invitationsQuery = useInvitationsQuery(resolvedOrgId, {
-    limit: 50,
-  });
+  const invitationsQuery = useInvitationsQuery(
+    isOrgAdmin ? resolvedOrgId : null,
+    {
+      limit: 50,
+    },
+  );
 
   const updateRoleMutation = useUpdateMemberRoleMutation(resolvedOrgId ?? "");
   const removeMemberMutation = useRemoveMemberMutation(resolvedOrgId ?? "");
@@ -252,6 +283,13 @@ export function OrganizationMembersPanel() {
       key: "role",
       width: 220,
       render: (_, record) => {
+        const isSelf = Boolean(currentUserId && record.userId === currentUserId);
+        const canEditThisRole =
+          isOrgAdmin && !isSelf && canManageMemberRole(effectiveRole, record.role);
+
+        if (!canEditThisRole) {
+          return <StatusBadge status="INTERNAL" label={record.role} />;
+        }
         const isSoleAdmin =
           record.role === "ORG_ADMIN" && adminCount <= 1;
         return (
@@ -260,7 +298,7 @@ export function OrganizationMembersPanel() {
               size="small"
               value={record.role}
               disabled={isSoleAdmin || updateRoleMutation.isPending}
-              options={ROLE_OPTIONS}
+              options={assignableRoleOptions}
               style={{ width: 175 }}
               onChange={(val) =>
                 void handleRoleChange(record.userId, val as OrganizationRole)
@@ -288,39 +326,53 @@ export function OrganizationMembersPanel() {
         />
       ),
     },
-    {
-      title: "Actions",
-      key: "actions",
-      align: "right",
-      width: 110,
-      render: (_, record) => {
-        const isSoleAdmin =
-          record.role === "ORG_ADMIN" && adminCount <= 1;
-        return (
-          <Tooltip
-            title={
-              isSoleAdmin
-                ? "Cannot remove the sole remaining ORG_ADMIN"
-                : undefined
-            }
-          >
-            <AppButton
-              variant="ghost"
-              size="small"
-              disabled={isSoleAdmin}
-              onClick={() => setMemberToRemove(record)}
-              style={{
-                color: isSoleAdmin
-                  ? "var(--of-on-surface-muted)"
-                  : "var(--of-error-fg)",
-              }}
-            >
-              Remove
-            </AppButton>
-          </Tooltip>
-        );
-      },
-    },
+    ...(isOrgAdmin
+      ? [
+          {
+            title: "Actions",
+            key: "actions",
+            align: "right" as const,
+            width: 110,
+            render: (_: unknown, record: OrganizationMember) => {
+              const isSelf = Boolean(
+                currentUserId && record.userId === currentUserId,
+              );
+              const canRemoveThisMember =
+                !isSelf && canManageMemberRole(effectiveRole, record.role);
+
+              if (!canRemoveThisMember) {
+                return null;
+              }
+
+              const isSoleAdmin =
+                record.role === "ORG_ADMIN" && adminCount <= 1;
+              return (
+                <Tooltip
+                  title={
+                    isSoleAdmin
+                      ? "Cannot remove the sole remaining ORG_ADMIN"
+                      : undefined
+                  }
+                >
+                  <AppButton
+                    variant="ghost"
+                    size="small"
+                    disabled={isSoleAdmin}
+                    onClick={() => setMemberToRemove(record)}
+                    style={{
+                      color: isSoleAdmin
+                        ? "var(--of-on-surface-muted)"
+                        : "var(--of-error-fg)",
+                    }}
+                  >
+                    Remove
+                  </AppButton>
+                </Tooltip>
+              );
+            },
+          },
+        ]
+      : []),
   ];
 
   const invitationColumns: ColumnsType<OrganizationInvitation> = [
@@ -443,13 +495,15 @@ export function OrganizationMembersPanel() {
           />
         </Flex>
 
-        <AppButton
-          variant="primary"
-          icon={<PlusOutlined />}
-          onClick={() => setInviteOpen(true)}
-        >
-          Invite Member
-        </AppButton>
+        {isOrgAdmin && (
+          <AppButton
+            variant="primary"
+            icon={<PlusOutlined />}
+            onClick={() => setInviteOpen(true)}
+          >
+            Invite Member
+          </AppButton>
+        )}
       </Flex>
 
       <AppCard padding="md" style={{ padding: 0, overflow: "hidden" }}>
@@ -462,24 +516,26 @@ export function OrganizationMembersPanel() {
         />
       </AppCard>
 
-      <Flex vertical gap={orbitflowSpacing.gutterSm}>
-        <Title
-          level={5}
-          style={{ margin: 0, color: "var(--of-on-surface)" }}
-        >
-          Invitations
-        </Title>
-        <AppCard padding="md" style={{ padding: 0, overflow: "hidden" }}>
-          <Table<OrganizationInvitation>
-            rowKey="id"
-            columns={invitationColumns}
-            dataSource={invitations}
-            loading={invitationsQuery.isLoading}
-            pagination={false}
-            locale={{ emptyText: "No invitations sent yet." }}
-          />
-        </AppCard>
-      </Flex>
+      {isOrgAdmin && (
+        <Flex vertical gap={orbitflowSpacing.gutterSm}>
+          <Title
+            level={5}
+            style={{ margin: 0, color: "var(--of-on-surface)" }}
+          >
+            Invitations
+          </Title>
+          <AppCard padding="md" style={{ padding: 0, overflow: "hidden" }}>
+            <Table<OrganizationInvitation>
+              rowKey="id"
+              columns={invitationColumns}
+              dataSource={invitations}
+              loading={invitationsQuery.isLoading}
+              pagination={false}
+              locale={{ emptyText: "No invitations sent yet." }}
+            />
+          </AppCard>
+        </Flex>
+      )}
 
       <Modal
         open={inviteOpen}

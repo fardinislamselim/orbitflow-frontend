@@ -16,21 +16,14 @@ export const loginSchema = z.object({
 
 export type LoginFormValues = z.infer<typeof loginSchema>;
 
-export const registerSchema = z
-  .object({
-    fullName: z
-      .string()
-      .trim()
-      .min(3, "Full name must be at least 3 characters")
-      .max(150, "Full name must be at most 150 characters"),
-    email: z.email("Enter a valid work email address"),
-    password: passwordPolicySchema,
-    confirmPassword: z.string().min(1, "Please confirm your password"),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match",
-    path: ["confirmPassword"],
-  });
+export const registerSchema = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(3, "Full name must be at least 3 characters")
+    .max(150, "Full name must be at most 150 characters"),
+  email: z.email("Enter a valid work email address"),
+});
 
 export type RegisterFormValues = z.infer<typeof registerSchema>;
 
@@ -39,6 +32,12 @@ export const verifyEmailSchema = z.object({
 });
 
 export type VerifyEmailFormValues = z.infer<typeof verifyEmailSchema>;
+
+export const verifyResetOtpSchema = z.object({
+  otp: z.string().regex(/^\d{6}$/, "Enter the 6-digit OTP sent to your email"),
+});
+
+export type VerifyResetOtpFormValues = z.infer<typeof verifyResetOtpSchema>;
 
 export const forgotPasswordSchema = z.object({
   email: z.email("Enter a valid email address"),

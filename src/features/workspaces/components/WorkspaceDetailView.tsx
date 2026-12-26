@@ -30,14 +30,16 @@ import {
   StatusBadge,
 } from "@/components/ui";
 import { useOrganizationDetailQuery } from "@/features/organizations/hooks/use-organizations";
-import { parseApiError } from "@/lib/api/client";
+import { ApiClientError, parseApiError } from "@/lib/api/client";
 import {
   selectActiveOrgId,
   setActiveWorkspaceId,
   useAppDispatch,
   useAppSelector,
 } from "@/store";
-import { orbitflowSpacing, orbitflowTypography } from "@/theme/tokens";
+import { orbitflowSpacing } from "@/theme/tokens";
+import { useRetryFailed } from "../hooks/use-retry-failed";
+import { useCanManageWorkspaces } from "../hooks/use-workspace-access";
 import {
   useAssignWorkspaceMemberMutation,
   useRemoveWorkspaceMemberMutation,
@@ -49,6 +51,7 @@ import {
   workspaceFormSchema,
 } from "../schemas/workspaces.schema";
 import type { WorkspaceMember } from "../types/workspaces.types";
+import { WorkspaceProjectsCard } from "./WorkspaceProjectsCard";
 
 const { Text, Title } = Typography;
 
@@ -77,7 +80,11 @@ export function WorkspaceDetailView({ workspaceId }: WorkspaceDetailViewProps) {
   }, [dispatch, workspaceId]);
 
   const workspaceQuery = useWorkspaceDetailQuery(workspaceId);
-  const orgDetailQuery = useOrganizationDetailQuery(activeOrgId);
+  const canManage = useCanManageWorkspaces();
+  const retryFailed = useRetryFailed();
+  const orgDetailQuery = useOrganizationDetailQuery(
+    canManage ? activeOrgId : null,
+  );
 
   const updateMutation = useUpdateWorkspaceMutation(workspaceId);
   const assignMemberMutation = useAssignWorkspaceMemberMutation(workspaceId);
@@ -182,7 +189,28 @@ export function WorkspaceDetailView({ workspaceId }: WorkspaceDetailViewProps) {
     return <LoadingSkeleton variant="page" rows={5} />;
   }
 
-  if (workspaceQuery.isError || !workspace) {
+  const loadError = workspaceQuery.error;
+  const isMissing =
+    loadError instanceof ApiClientError &&
+    (loadError.status === 403 || loadError.status === 404);
+
+  if (loadError && !workspace && !isMissing) {
+    return (
+      <Alert
+        type="error"
+        showIcon
+        title="Failed to load workspace"
+        description={parseApiError(loadError).message}
+        action={
+          <AppButton size="small" variant="secondary" onClick={retryFailed}>
+            Retry
+          </AppButton>
+        }
+      />
+    );
+  }
+
+  if (isMissing || !workspace) {
     return (
       <EmptyState
         title="Workspace not found"
@@ -222,30 +250,30 @@ export function WorkspaceDetailView({ workspaceId }: WorkspaceDetailViewProps) {
         title={workspace.name}
         subtitle={workspace.description || "No description provided."}
         actions={
-          <Space size="small">
-            <AppButton
-              variant="secondary"
-              icon={<EditOutlined />}
-              onClick={() => setEditOpen(true)}
-            >
-              Edit
-            </AppButton>
-            <AppButton
-              variant={workspace.isArchived ? "primary" : "destructive"}
-              icon={<InboxOutlined />}
-              onClick={() => setArchiveConfirmOpen(true)}
-            >
-              {workspace.isArchived ? "Restore" : "Archive"}
-            </AppButton>
-          </Space>
+          canManage ? (
+            <Space size="small">
+              <AppButton
+                variant="secondary"
+                icon={<EditOutlined />}
+                onClick={() => setEditOpen(true)}
+              >
+                Edit
+              </AppButton>
+              <AppButton
+                variant={workspace.isArchived ? "primary" : "destructive"}
+                icon={<InboxOutlined />}
+                onClick={() => setArchiveConfirmOpen(true)}
+              >
+                {workspace.isArchived ? "Restore" : "Archive"}
+              </AppButton>
+            </Space>
+          ) : undefined
         }
       />
 
       <Flex align="center" gap={orbitflowSpacing.gutterSm} wrap="wrap">
         <StatusBadge status={workspace.type} />
-        <StatusBadge
-          status={workspace.isArchived ? "ARCHIVED" : "ACTIVE"}
-        />
+        <StatusBadge status={workspace.isArchived ? "ARCHIVED" : "ACTIVE"} />
         {workspace.type === "CLIENT" && workspace.monthlyRetainerHours ? (
           <StatusBadge
             status="CLIENT_VISIBLE"
@@ -267,14 +295,16 @@ export function WorkspaceDetailView({ workspaceId }: WorkspaceDetailViewProps) {
                 </Title>
                 <AvatarStack members={avatarMembers} />
               </Flex>
-              <AppButton
-                variant="secondary"
-                size="small"
-                icon={<UserAddOutlined />}
-                onClick={() => setAssignOpen(true)}
-              >
-                Assign Member
-              </AppButton>
+              {canManage ? (
+                <AppButton
+                  variant="secondary"
+                  size="small"
+                  icon={<UserAddOutlined />}
+                  onClick={() => setAssignOpen(true)}
+                >
+                  Assign Member
+                </AppButton>
+              ) : null}
             </Flex>
 
             {workspace.members.length === 0 ? (
@@ -330,14 +360,16 @@ export function WorkspaceDetailView({ workspaceId }: WorkspaceDetailViewProps) {
                       </Flex>
                     </Flex>
 
-                    <AppButton
-                      variant="ghost"
-                      size="small"
-                      onClick={() => setMemberToRemove(member)}
-                      style={{ color: "var(--of-error-fg)" }}
-                    >
-                      Remove
-                    </AppButton>
+                    {canManage ? (
+                      <AppButton
+                        variant="ghost"
+                        size="small"
+                        onClick={() => setMemberToRemove(member)}
+                        style={{ color: "var(--of-error-fg)" }}
+                      >
+                        Remove
+                      </AppButton>
+                    ) : null}
                   </Flex>
                 ))}
               </Space>
@@ -345,32 +377,7 @@ export function WorkspaceDetailView({ workspaceId }: WorkspaceDetailViewProps) {
           </Flex>
         </AppCard>
 
-        <AppCard padding="lg">
-          <Flex vertical gap={orbitflowSpacing.gutterMd}>
-            <Flex justify="space-between" align="center">
-              <Title
-                level={4}
-                style={{ margin: 0, color: "var(--of-on-surface)" }}
-              >
-                Projects ({workspace._count?.projects ?? 0})
-              </Title>
-              <Link
-                href="/projects"
-                style={{
-                  fontSize: orbitflowTypography.scale.bodyMdMedium.fontSize,
-                  fontWeight: orbitflowTypography.scale.bodyMdMedium.fontWeight,
-                  color: "var(--of-primary)",
-                }}
-              >
-                View all →
-              </Link>
-            </Flex>
-            <Text style={{ color: "var(--of-on-surface-secondary)" }}>
-              Projects scoped to this workspace can be managed in the Projects
-              board and timeline views.
-            </Text>
-          </Flex>
-        </AppCard>
+        <WorkspaceProjectsCard workspaceId={workspaceId} />
       </div>
 
       <Modal
@@ -423,7 +430,15 @@ export function WorkspaceDetailView({ workspaceId }: WorkspaceDetailViewProps) {
                     value={field.state.value}
                     onChange={(e) => field.handleChange(e.target.value)}
                     onBlur={field.handleBlur}
+                    status={
+                      field.state.meta.errors.length > 0 ? "error" : undefined
+                    }
                   />
+                  {field.state.meta.errors[0] && (
+                    <Text type="danger" style={{ fontSize: 12 }}>
+                      {field.state.meta.errors[0].message}
+                    </Text>
+                  )}
                 </Flex>
               )}
             </editForm.Field>
@@ -474,7 +489,15 @@ export function WorkspaceDetailView({ workspaceId }: WorkspaceDetailViewProps) {
                       value={field.state.value}
                       onChange={(e) => field.handleChange(e.target.value)}
                       onBlur={field.handleBlur}
+                      status={
+                        field.state.meta.errors.length > 0 ? "error" : undefined
+                      }
                     />
+                    {field.state.meta.errors[0] && (
+                      <Text type="danger" style={{ fontSize: 12 }}>
+                        {field.state.meta.errors[0].message}
+                      </Text>
+                    )}
                   </Flex>
                 )}
               </editForm.Field>
@@ -557,7 +580,7 @@ export function WorkspaceDetailView({ workspaceId }: WorkspaceDetailViewProps) {
         title="Remove member from workspace"
         description={
           memberToRemove
-            ? `Remove ${memberToRemove.user.name} from "${workspace.name}"?`
+            ? `Remove ${memberToRemove.user.name} from "${workspace.name}"? They will also lose access to every project in it.`
             : undefined
         }
         confirmLabel="Remove"

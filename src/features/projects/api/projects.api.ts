@@ -1,12 +1,15 @@
 import { apiClient } from "@/lib/api/client";
 import type { ApiResponse } from "@/types/api";
 import type {
+  AddProjectMemberPayload,
   CreateProjectPayload,
   ProjectDetail,
   ProjectListFilters,
   ProjectListItem,
   ProjectListResponse,
+  ProjectMemberItem,
   ProjectWorkspaceOption,
+  UpdateProjectMemberPayload,
   UpdateProjectPayload,
 } from "../types/projects.types";
 
@@ -73,5 +76,55 @@ export const projectsApi = {
     return apiClient<ApiResponse<ProjectWorkspaceOption[]>>("/workspaces", {
       method: "GET",
     });
+  },
+
+  getProjectMembers(
+    projectId: string,
+  ): Promise<ApiResponse<ProjectMemberItem[]>> {
+    return apiClient<ApiResponse<ProjectMemberItem[]>>(
+      `/projects/${projectId}/members`,
+      {
+        method: "GET",
+      },
+    );
+  },
+
+  addProjectMember(
+    projectId: string,
+    payload: AddProjectMemberPayload,
+  ): Promise<ApiResponse<ProjectMemberItem>> {
+    return apiClient<ApiResponse<ProjectMemberItem>>(
+      `/projects/${projectId}/members`,
+      {
+        method: "POST",
+        body: payload,
+      },
+    );
+  },
+
+  updateProjectMember(
+    projectId: string,
+    memberId: string,
+    payload: UpdateProjectMemberPayload,
+  ): Promise<ApiResponse<ProjectMemberItem>> {
+    return apiClient<ApiResponse<ProjectMemberItem>>(
+      `/projects/${projectId}/members/${memberId}`,
+      {
+        method: "PATCH",
+        body: payload,
+      },
+    );
+  },
+
+  removeProjectMember(
+    projectId: string,
+    memberId: string,
+  ): Promise<ApiResponse<{ id: string }>> {
+    return apiClient<ApiResponse<{ id: string }>>(
+      `/projects/${projectId}/members/${memberId}`,
+      {
+        method: "DELETE",
+      },
+    );
   },
 };

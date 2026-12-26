@@ -28,11 +28,16 @@ export function useDeliverableDetailQuery(deliverableId: string | null) {
   });
 }
 
-export function useDeliverableProjectsQuery(enabled = true) {
+export function useDeliverableProjectsQuery(
+  params?: { searchTerm?: string; page?: number; limit?: number },
+  enabled = true,
+) {
   return useQuery({
-    queryKey: queryKeys.projects.list({ scope: "deliverable-picker" }),
-    queryFn: () => deliverablesApi.listProjects(),
-    select: (res) => res?.data ?? [],
+    queryKey: queryKeys.projects.list({
+      scope: "deliverable-picker",
+      ...(params ?? {}),
+    }),
+    queryFn: () => deliverablesApi.listProjects(params),
     enabled,
   });
 }

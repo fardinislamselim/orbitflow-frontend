@@ -1,16 +1,18 @@
+"use client";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { StatusBadge } from "@/components/ui";
+// Direct imports: the feature's index also exports views that use this shell.
+import { ProjectStatusBadge } from "@/features/projects/components/ProjectStatusBadge";
+import { useProjectDetailQuery } from "@/features/projects/hooks/use-projects";
+import { selectActiveOrgId, useAppSelector } from "@/store";
 import { orbitflowSpacing, orbitflowTypography } from "@/theme/tokens";
 import { ProjectTabs } from "./project-tabs.client";
 
 export interface ProjectShellProps {
   children: ReactNode;
   projectId: string;
-  projectName?: string;
-  workspaceName?: string;
-  visibility?: "INTERNAL" | "CLIENT";
-  description?: string;
   deliverablesCount?: number;
   actions?: ReactNode;
 }
@@ -18,14 +20,15 @@ export interface ProjectShellProps {
 export function ProjectShell({
   children,
   projectId,
-  projectName = "Project",
-  workspaceName = "Workspace",
-  visibility = "INTERNAL",
-  description,
   deliverablesCount,
   actions,
 }: ProjectShellProps) {
   const basePath = `/projects/${projectId}`;
+  const activeOrgId = useAppSelector(selectActiveOrgId);
+  const projectQuery = useProjectDetailQuery(activeOrgId, projectId);
+  const project = projectQuery.data;
+  const projectName =
+    project?.name ?? (projectQuery.isError ? "Project" : "Loading…");
 
   return (
     <div
@@ -54,9 +57,16 @@ export function ProjectShell({
         <span aria-hidden="true" style={{ color: "var(--of-on-surface-muted)" }}>
           /
         </span>
-        <span style={{ color: "var(--of-on-surface-muted)" }}>
-          {workspaceName}
-        </span>
+        {project ? (
+          <Link
+            href={`/workspaces/${project.workspace.id}`}
+            style={{ color: "var(--of-on-surface-muted)" }}
+          >
+            {project.workspace.name}
+          </Link>
+        ) : (
+          <span style={{ color: "var(--of-on-surface-muted)" }}>Workspace</span>
+        )}
         <span aria-hidden="true" style={{ color: "var(--of-on-surface-muted)" }}>
           /
         </span>
@@ -101,10 +111,14 @@ export function ProjectShell({
             >
               {projectName}
             </h1>
-            <StatusBadge status={visibility} />
-            <StatusBadge status="ACTIVE" />
+            {project ? (
+              <>
+                <StatusBadge status={project.workspace.type} />
+                <ProjectStatusBadge status={project.status} />
+              </>
+            ) : null}
           </div>
-          {description ? (
+          {project?.description ? (
             <p
               style={{
                 fontSize: orbitflowTypography.scale.bodyMd.fontSize,
@@ -112,7 +126,7 @@ export function ProjectShell({
                 color: "var(--of-on-surface-secondary)",
               }}
             >
-              {description}
+              {project.description}
             </p>
           ) : null}
         </div>

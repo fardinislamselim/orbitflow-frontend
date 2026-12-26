@@ -91,7 +91,7 @@ export function TaskDetailDrawer({
   const handleCopyLink = async () => {
     if (!task || typeof window === "undefined") return;
     try {
-      const url = `${window.location.origin}${window.location.pathname}?taskId=${task.id}`;
+      const url = `${window.location.origin}/projects/${task.projectId}/tasks/${task.id}`;
       await navigator.clipboard.writeText(url);
       message.success("Task link copied to clipboard");
     } catch {
@@ -312,7 +312,6 @@ export function TaskDetailDrawer({
                       status: nextStatus,
                       position: 0,
                       version: task.version,
-                      expectedUpdatedAt: task.updatedAt,
                     },
                   })
                 }
@@ -336,7 +335,6 @@ export function TaskDetailDrawer({
                     payload: {
                       priority: nextPriority,
                       version: task.version,
-                      expectedUpdatedAt: task.updatedAt,
                     },
                   })
                 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Flex, Space, Typography } from "antd";
+import { Alert, Flex, Pagination, Space, Typography } from "antd";
 import { useMemo, useState } from "react";
 import {
   AppButton,
@@ -11,6 +11,9 @@ import {
   PageHeader,
   StatusBadge,
 } from "@/components/ui";
+import { useMyOrganizationsQuery } from "@/features/organizations/hooks/use-organizations";
+import { parseApiError } from "@/lib/api/client";
+import { selectActiveOrgId, useAppSelector } from "@/store";
 import { orbitflowRadius, orbitflowSpacing, orbitflowTypography } from "@/theme/tokens";
 import { useDeliverablesQuery } from "../hooks/use-deliverables";
 import type { Deliverable } from "../types/deliverables.types";
@@ -26,8 +29,15 @@ function formatShortDate(iso: string): string {
 }
 
 export function ClientPortalView() {
-  const deliverablesQuery = useDeliverablesQuery({ limit: 50 });
+  const [page, setPage] = useState(1);
+  const activeOrgId = useAppSelector(selectActiveOrgId);
+  const orgsQuery = useMyOrganizationsQuery();
+  const activeOrg = (orgsQuery.data ?? []).find((o) => o.id === activeOrgId);
+  const canApprove = activeOrg?.role !== "CLIENT_VIEWER";
+
+  const deliverablesQuery = useDeliverablesQuery({ page, limit: 20 });
   const deliverables = deliverablesQuery.data?.data ?? [];
+  const meta = deliverablesQuery.data?.meta;
 
   const [reviewTarget, setReviewTarget] = useState<Deliverable | null>(null);
   const [approveOpen, setApproveOpen] = useState(false);
@@ -56,6 +66,25 @@ export function ClientPortalView() {
 
   if (deliverablesQuery.isLoading) {
     return <LoadingSkeleton variant="page" rows={5} />;
+  }
+
+  if (deliverablesQuery.isError) {
+    return (
+      <Alert
+        type="error"
+        showIcon
+        title="Unable to load Client Portal"
+        description={parseApiError(deliverablesQuery.error).message}
+        action={
+          <AppButton
+            size="small"
+            onClick={() => void deliverablesQuery.refetch()}
+          >
+            Retry
+          </AppButton>
+        }
+      />
+    );
   }
 
   return (
@@ -204,15 +233,17 @@ export function ClientPortalView() {
                       >
                         Request Changes
                       </AppButton>
-                      <AppButton
-                        variant="primary"
-                        onClick={() => {
-                          setReviewTarget(item);
-                          setApproveOpen(true);
-                        }}
-                      >
-                        Approve
-                      </AppButton>
+                      {canApprove && (
+                        <AppButton
+                          variant="primary"
+                          onClick={() => {
+                            setReviewTarget(item);
+                            setApproveOpen(true);
+                          }}
+                        >
+                          Approve
+                        </AppButton>
+                      )}
                     </Flex>
                   </Flex>
                 </AppCard>
@@ -279,6 +310,18 @@ export function ClientPortalView() {
           </Flex>
         </AppCard>
       )}
+
+      {meta && meta.total > meta.limit ? (
+        <Flex justify="end">
+          <Pagination
+            current={meta.page}
+            pageSize={meta.limit}
+            total={meta.total}
+            showSizeChanger={false}
+            onChange={(nextPage) => setPage(nextPage)}
+          />
+        </Flex>
+      ) : null}
 
       {reviewTarget && reviewTarget.versions[0] && (
         <DeliverableReviewModals

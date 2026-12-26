@@ -10,7 +10,9 @@ import { parseApiError } from "@/lib/api/client";
 import { orbitflowRadius, orbitflowSpacing } from "@/theme/tokens";
 import {
   clearResetPasswordEmail,
+  clearResetPasswordToken,
   getResetPasswordEmail,
+  getResetPasswordToken,
   persistResetPasswordEmail,
 } from "../api/auth.api";
 import { useResetPasswordMutation } from "../hooks/use-auth";
@@ -31,9 +33,17 @@ export function ResetPasswordForm({ email }: ResetPasswordFormProps) {
   const { message } = App.useApp();
   const [serverError, setServerError] = useState<string | null>(null);
   const [resolvedEmail, setResolvedEmail] = useState<string | undefined>(email);
+  const [resolvedResetToken, setResolvedResetToken] = useState<
+    string | undefined
+  >(undefined);
   const resetPasswordMutation = useResetPasswordMutation();
 
   useEffect(() => {
+    const storedToken = getResetPasswordToken();
+    if (storedToken) {
+      setResolvedResetToken(storedToken);
+    }
+
     if (email) {
       persistResetPasswordEmail(email);
       setResolvedEmail(email);
@@ -57,9 +67,9 @@ export function ResetPasswordForm({ email }: ResetPasswordFormProps) {
       onSubmit: resetPasswordSchema,
     },
     onSubmit: async ({ value }) => {
-      if (!resolvedEmail) {
+      if (!resolvedEmail || !resolvedResetToken) {
         setServerError(
-          "Reset session expired or email is missing. Please restart from Forgot Password.",
+          "Reset session expired or verification token is missing. Please restart from Forgot Password.",
         );
         return;
       }
@@ -68,10 +78,12 @@ export function ResetPasswordForm({ email }: ResetPasswordFormProps) {
       try {
         await resetPasswordMutation.mutateAsync({
           email: resolvedEmail,
+          resetToken: resolvedResetToken,
           password: value.password,
           confirmPassword: value.confirmPassword,
         });
         clearResetPasswordEmail();
+        clearResetPasswordToken();
         message.success("Password reset successfully. Please sign in.");
         router.push("/login");
       } catch (error) {
@@ -97,11 +109,11 @@ export function ResetPasswordForm({ email }: ResetPasswordFormProps) {
         noValidate
       >
         <Flex vertical gap={orbitflowSpacing.gutterMd}>
-          {!resolvedEmail && (
+          {(!resolvedEmail || !resolvedResetToken) && (
             <Alert
               type="warning"
               showIcon
-              title="Email session not found. Please verify your OTP from Forgot Password first."
+              title="Reset session not found. Please verify your OTP from Forgot Password first."
             />
           )}
 

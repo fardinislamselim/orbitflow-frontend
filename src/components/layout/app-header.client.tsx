@@ -5,7 +5,6 @@ import {
   DownOutlined,
   LogoutOutlined,
   MenuOutlined,
-  SearchOutlined,
   SettingOutlined,
   UserOutlined,
 } from "@ant-design/icons";
@@ -13,17 +12,22 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { MenuProps } from "antd";
 import { Badge, Button, Dropdown, Popover } from "antd";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo } from "react";
-import { StatusBadge, ThemeToggle } from "@/components/ui";
+import { StatusBadge, ThemeToggle, UserAvatar } from "@/components/ui";
+import { isClientRole } from "@/constants/routes";
+import { clearAuthSession } from "@/features/auth/api/auth.api";
 import { useLogoutMutation, useMe } from "@/features/auth/hooks/use-auth";
-import { useNotificationsQuery } from "@/features/notifications/hooks/use-notifications";
+import {
+  useMarkNotificationReadMutation,
+  useNotificationsQuery,
+} from "@/features/notifications/hooks/use-notifications";
+import { getNotificationHref } from "@/features/notifications/utils/notification-href";
 import {
   getStoredOrgId,
   persistActiveOrgId,
 } from "@/features/organizations/api/organizations.api";
 import { useMyOrganizationsQuery } from "@/features/organizations/hooks/use-organizations";
-import { queryKeys } from "@/lib/query/query-keys";
 import {
   resetNotificationsUi,
   resetTasksUi,
@@ -38,6 +42,8 @@ import {
   useAppSelector,
 } from "@/store";
 import { orbitflowRadius, orbitflowSpacing, orbitflowTypography } from "@/theme/tokens";
+import { AppSearch } from "./app-search.client";
+import { getPageTitle } from "./page-title";
 
 interface AppHeaderProps {
   breadcrumbLabel?: string;
@@ -45,10 +51,11 @@ interface AppHeaderProps {
 }
 
 export function AppHeader({
-  breadcrumbLabel = "Workspace",
+  breadcrumbLabel,
   onOpenMobileMenu,
 }: AppHeaderProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const queryClient = useQueryClient();
   const dispatch = useAppDispatch();
   const reduxOrgId = useAppSelector(selectActiveOrgId);
@@ -56,6 +63,7 @@ export function AppHeader({
   const meQuery = useMe();
   const orgsQuery = useMyOrganizationsQuery();
   const notificationsQuery = useNotificationsQuery({ limit: 5 });
+  const markReadMutation = useMarkNotificationReadMutation();
   const logoutMutation = useLogoutMutation();
   const unreadCount = useAppSelector(selectUnreadNotificationsCount);
   const popoverOpen = useAppSelector(selectNotificationPopoverOpen);
@@ -68,39 +76,47 @@ export function AppHeader({
   }, [notificationsQuery.data?.meta?.unreadCount, dispatch]);
 
   const orgs = orgsQuery.data ?? [];
-  const resolvedOrgId =
-    reduxOrgId ?? getStoredOrgId() ?? orgs[0]?.id ?? null;
+  const storedOrReduxOrgId = reduxOrgId ?? getStoredOrgId();
+  const resolvedOrgId = orgsQuery.isSuccess
+    ? (orgs.find((o) => o.id === storedOrReduxOrgId)?.id ??
+      orgs[0]?.id ??
+      null)
+    : (storedOrReduxOrgId ?? null);
 
   useEffect(() => {
+    if (orgsQuery.isSuccess && resolvedOrgId === null) {
+      clearAuthSession();
+      if (reduxOrgId !== null) {
+        dispatch(setActiveOrgId(null));
+      }
+      return;
+    }
     if (resolvedOrgId && resolvedOrgId !== reduxOrgId) {
       persistActiveOrgId(resolvedOrgId);
       dispatch(setActiveOrgId(resolvedOrgId));
     }
-  }, [resolvedOrgId, reduxOrgId, dispatch]);
+  }, [orgsQuery.isSuccess, resolvedOrgId, reduxOrgId, dispatch]);
 
   const activeOrg = useMemo(
     () => orgs.find((org) => org.id === resolvedOrgId) ?? orgs[0] ?? null,
     [orgs, resolvedOrgId],
   );
 
-  const userInitials = useMemo(() => {
-    const displayName = meQuery.data?.name ?? meQuery.data?.email ?? "OF";
-    const parts = displayName.trim().split(/\s+/);
-    if (parts.length >= 2) {
-      return `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}`.toUpperCase();
-    }
-    return displayName.slice(0, 2).toUpperCase();
-  }, [meQuery.data]);
+  const userDisplayName =
+    meQuery.data?.name?.trim() || meQuery.data?.email || "OrbitFlow";
+  const userAvatarSrc = meQuery.data?.avatar ?? meQuery.data?.avatarUrl ?? null;
 
   const handleSelectOrg = (orgId: string) => {
+    if (orgId === resolvedOrgId) return;
     persistActiveOrgId(orgId);
     dispatch(setActiveOrgId(orgId));
-    void queryClient.invalidateQueries({ queryKey: queryKeys.workspaces.all });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.projects.all });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all });
-    void queryClient.invalidateQueries({
-      queryKey: queryKeys.organizations.details(),
-    });
+    dispatch(resetTasksUi());
+    // Everything in the cache belongs to the old organization: drop it all and
+    // load again what is on screen.
+    void queryClient.resetQueries();
+    // A project or workspace of the old organization does not exist in the new one.
+    const itemPage = /^\/(projects|workspaces)\/./.exec(pathname);
+    if (itemPage) router.push(`/${itemPage[1]}`);
   };
 
   const handleLogout = async () => {
@@ -158,10 +174,12 @@ export function AppHeader({
     },
   ];
 
+  const recentNotifications = notificationsQuery.data?.data ?? [];
+
   const notificationContent = (
     <div
       style={{
-        width: 300,
+        width: 320,
         display: "flex",
         flexDirection: "column",
         gap: orbitflowSpacing.gutterSm,
@@ -185,6 +203,7 @@ export function AppHeader({
         </span>
         <Link
           href="/notifications"
+          onClick={() => dispatch(setNotificationPopoverOpen(false))}
           style={{
             fontSize: orbitflowTypography.scale.labelSm.fontSize,
             color: "var(--of-primary)",
@@ -193,19 +212,83 @@ export function AppHeader({
           View all
         </Link>
       </div>
-      <div
-        style={{
-          padding: orbitflowSpacing.gutterSm,
-          borderRadius: orbitflowRadius.sm,
-          backgroundColor: "var(--of-surface)",
-          border: "1px solid var(--of-border)",
-          fontSize: orbitflowTypography.scale.bodyMd.fontSize,
-          color: "var(--of-on-surface-muted)",
-          textAlign: "center",
-        }}
-      >
-        Open Notifications Center to view recent updates.
-      </div>
+      {recentNotifications.length === 0 ? (
+        <div
+          style={{
+            padding: orbitflowSpacing.gutterSm,
+            borderRadius: orbitflowRadius.sm,
+            backgroundColor: "var(--of-surface)",
+            border: "1px solid var(--of-border)",
+            fontSize: orbitflowTypography.scale.bodyMd.fontSize,
+            color: "var(--of-on-surface-muted)",
+            textAlign: "center",
+          }}
+        >
+          No recent notifications.
+        </div>
+      ) : (
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 6,
+            maxHeight: 280,
+            overflowY: "auto",
+          }}
+        >
+          {recentNotifications.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                if (!item.isRead) {
+                  void markReadMutation.mutateAsync(item.id);
+                }
+                dispatch(setNotificationPopoverOpen(false));
+                router.push(
+                  getNotificationHref(item, isClientRole(activeOrg?.role)) ??
+                    "/notifications",
+                );
+              }}
+              style={{
+                width: "100%",
+                textAlign: "left",
+                padding: orbitflowSpacing.gutterSm,
+                borderRadius: orbitflowRadius.sm,
+                backgroundColor: item.isRead
+                  ? "var(--of-surface)"
+                  : "var(--of-internal-bg)",
+                border: "1px solid var(--of-border)",
+                cursor: "pointer",
+                display: "flex",
+                flexDirection: "column",
+                gap: 2,
+              }}
+            >
+              <span
+                style={{
+                  fontSize: 13,
+                  fontWeight: item.isRead ? 500 : 600,
+                  color: "var(--of-on-surface)",
+                }}
+              >
+                {item.title}
+              </span>
+              <span
+                style={{
+                  fontSize: 12,
+                  color: "var(--of-on-surface-muted)",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {item.message}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 
@@ -231,14 +314,15 @@ export function AppHeader({
           minWidth: 0,
         }}
       >
-        <Button
-          type="text"
-          className="of-app-mobile-only"
-          aria-label="Open sidebar navigation"
-          icon={<MenuOutlined />}
-          onClick={onOpenMobileMenu}
-          style={{ color: "var(--of-on-surface)" }}
-        />
+        <span className="of-app-mobile-only">
+          <Button
+            type="text"
+            aria-label="Open sidebar navigation"
+            icon={<MenuOutlined />}
+            onClick={onOpenMobileMenu}
+            style={{ color: "var(--of-on-surface)" }}
+          />
+        </span>
 
         <Dropdown menu={{ items: orgMenuItems }} trigger={["click"]}>
           <Button
@@ -274,7 +358,7 @@ export function AppHeader({
             textOverflow: "ellipsis",
           }}
         >
-          {breadcrumbLabel}
+          {breadcrumbLabel ?? getPageTitle(pathname)}
         </span>
       </div>
 
@@ -286,48 +370,7 @@ export function AppHeader({
           flexShrink: 0,
         }}
       >
-        <button
-          type="button"
-          className="of-search-trigger"
-          aria-label="Search tasks and projects"
-          style={{
-            width: 240,
-            height: 36,
-            paddingInline: 10,
-            borderRadius: orbitflowRadius.md,
-            backgroundColor: "var(--of-surface)",
-            border: "1px solid var(--of-border)",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: orbitflowSpacing.gutterSm,
-            color: "var(--of-on-surface-muted)",
-            cursor: "pointer",
-          }}
-        >
-          <span
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: orbitflowSpacing.gutterXs,
-              fontSize: orbitflowTypography.scale.bodyMd.fontSize,
-            }}
-          >
-            <SearchOutlined />
-            <span>Search tasks...</span>
-          </span>
-          <kbd
-            style={{
-              padding: "1px 6px",
-              borderRadius: orbitflowRadius.sm,
-              backgroundColor: "var(--of-surface-card)",
-              border: "1px solid var(--of-border)",
-              fontFamily: "var(--font-source-code-pro), monospace",
-              fontSize: 11,
-            }}
-          >
-            ⌘K
-          </kbd>
-        </button>
+        <AppSearch orgId={resolvedOrgId} />
 
         <Popover
           content={notificationContent}
@@ -355,18 +398,18 @@ export function AppHeader({
 
         <Dropdown menu={{ items: userMenuItems }} trigger={["click"]}>
           <Button
-            type="default"
+            type="text"
             aria-label="User menu"
             style={{
-              borderRadius: orbitflowRadius.sm,
-              borderColor: "var(--of-border)",
-              backgroundColor: "var(--of-surface-card)",
-              color: "var(--of-on-surface)",
-              paddingInline: 10,
-              fontWeight: 500,
+              padding: 2,
+              height: "auto",
+              borderRadius: orbitflowRadius.full,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
             }}
           >
-            {userInitials}
+            <UserAvatar src={userAvatarSrc} name={userDisplayName} size={32} />
           </Button>
         </Dropdown>
       </div>

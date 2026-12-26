@@ -104,6 +104,20 @@ export interface TeamCapacity {
   };
 }
 
+export interface WorkspaceBurnRate {
+  workspaceId: string;
+  month: string;
+  retainerHours: number | null;
+  loggedHours: number;
+  burnPercent: number | null;
+  status: "NO_RETAINER" | "ON_TRACK" | "AT_RISK" | "OVER_BUDGET";
+}
+
+export interface BurnRateFilters {
+  month?: string;
+  tzOffsetMinutes?: number;
+}
+
 export interface CapacityFilters {
   weekStart?: string;
   workspaceId?: string;

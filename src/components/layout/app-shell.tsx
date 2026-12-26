@@ -24,7 +24,8 @@ export function AppShell({ children, breadcrumbLabel }: AppShellProps) {
   return (
     <div
       style={{
-        minHeight: "100vh",
+        height: "100vh",
+        overflow: "hidden",
         display: "flex",
         backgroundColor: "var(--of-surface)",
       }}
@@ -40,6 +41,7 @@ export function AppShell({ children, breadcrumbLabel }: AppShellProps) {
         style={{
           flex: 1,
           minWidth: 0,
+          minHeight: 0,
           display: "flex",
           flexDirection: "column",
         }}
@@ -51,6 +53,8 @@ export function AppShell({ children, breadcrumbLabel }: AppShellProps) {
         <main
           style={{
             flex: 1,
+            minHeight: 0,
+            overflowY: "auto",
             padding: orbitflowSpacing.pageMargin,
           }}
         >

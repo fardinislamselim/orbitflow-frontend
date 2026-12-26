@@ -30,11 +30,15 @@ export function TaskDependenciesSection({ task }: { task: Task }) {
   const [selectedBlockerId, setSelectedBlockerId] = useState<string | null>(
     null,
   );
+  const [blockerSearch, setBlockerSearch] = useState("");
+  const [blockerPage, setBlockerPage] = useState(1);
 
   const projectTasksQuery = useProjectTasks(task.projectId, {
-    page: 1,
-    limit: 100,
+    page: blockerPage,
+    limit: 50,
+    search: blockerSearch.trim() || undefined,
   });
+  const blockerMeta = projectTasksQuery.data?.meta;
 
   const addDependencyMutation = useAddTaskDependency(task.id);
   const removeDependencyMutation = useRemoveTaskDependency(task.id);
@@ -165,29 +169,62 @@ export function TaskDependenciesSection({ task }: { task: Task }) {
         ) : null}
 
         {canManage ? (
-          <Flex gap={6} align="center" style={{ marginTop: 4 }}>
-            <Select
-              showSearch
-              allowClear
-              optionFilterProp="label"
-              placeholder="Select blocking task..."
-              value={selectedBlockerId ?? undefined}
-              loading={projectTasksQuery.isLoading}
-              onChange={(val) => setSelectedBlockerId(val ?? null)}
-              options={candidateOptions}
-              style={{ flex: 1, minWidth: 0 }}
-              size="small"
-            />
-            <AppButton
-              size="small"
-              variant="secondary"
-              icon={<PlusOutlined />}
-              disabled={!selectedBlockerId}
-              loading={addDependencyMutation.isPending}
-              onClick={() => void handleAdd()}
-            >
-              Add
-            </AppButton>
+          <Flex vertical gap={6} style={{ marginTop: 4 }}>
+            <Flex gap={6} align="center">
+              <Select
+                showSearch
+                allowClear
+                filterOption={false}
+                placeholder="Search blocking task..."
+                value={selectedBlockerId ?? undefined}
+                loading={projectTasksQuery.isLoading || projectTasksQuery.isFetching}
+                onSearch={(val) => {
+                  setBlockerPage(1);
+                  setBlockerSearch(val);
+                }}
+                onChange={(val) => setSelectedBlockerId(val ?? null)}
+                options={candidateOptions}
+                style={{ flex: 1, minWidth: 0 }}
+                size="small"
+              />
+              <AppButton
+                size="small"
+                variant="secondary"
+                icon={<PlusOutlined />}
+                disabled={!selectedBlockerId}
+                loading={addDependencyMutation.isPending}
+                onClick={() => void handleAdd()}
+              >
+                Add
+              </AppButton>
+            </Flex>
+            {blockerMeta && blockerMeta.total > blockerMeta.limit ? (
+              <Flex justify="space-between" align="center">
+                <Text type="secondary" style={{ fontSize: 11 }}>
+                  Page {blockerMeta.page} of{" "}
+                  {Math.max(1, Math.ceil(blockerMeta.total / blockerMeta.limit))}
+                </Text>
+                <Space size={4}>
+                  <Button
+                    size="small"
+                    disabled={blockerPage <= 1}
+                    onClick={() => setBlockerPage((p) => Math.max(1, p - 1))}
+                  >
+                    Prev
+                  </Button>
+                  <Button
+                    size="small"
+                    disabled={
+                      blockerPage >=
+                      Math.max(1, Math.ceil(blockerMeta.total / blockerMeta.limit))
+                    }
+                    onClick={() => setBlockerPage((p) => p + 1)}
+                  >
+                    Next
+                  </Button>
+                </Space>
+              </Flex>
+            ) : null}
           </Flex>
         ) : null}
       </Flex>

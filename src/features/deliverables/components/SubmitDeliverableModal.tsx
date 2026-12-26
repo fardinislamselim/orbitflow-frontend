@@ -6,7 +6,6 @@ import { Alert, App, Flex, Input, Modal, Select, Typography, Upload } from "antd
 import type { RcFile } from "antd/es/upload";
 import { useState } from "react";
 import { AppButton } from "@/components/ui";
-import { parseApiError } from "@/lib/api/client";
 import { orbitflowSpacing } from "@/theme/tokens";
 import {
   useDeliverableProjectsQuery,
@@ -16,6 +15,7 @@ import {
   type SubmitDeliverableFormValues,
   submitDeliverableSchema,
 } from "../schemas/deliverables.schema";
+import { parseFormErrors } from "../utils/field-errors";
 
 const { Text } = Typography;
 
@@ -32,12 +32,19 @@ export function SubmitDeliverableModal({
 }: SubmitDeliverableModalProps) {
   const { message } = App.useApp();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [projectSearch, setProjectSearch] = useState("");
+  const [projectPage, setProjectPage] = useState(1);
 
-  const projectsQuery = useDeliverableProjectsQuery(open);
+  const projectsQuery = useDeliverableProjectsQuery(
+    { searchTerm: projectSearch || undefined, page: projectPage, limit: 50 },
+    open,
+  );
   const submitMutation = useSubmitDeliverableMutation();
 
-  const projects = projectsQuery.data ?? [];
+  const projects = projectsQuery.data?.data ?? [];
+  const projectMeta = projectsQuery.data?.meta;
 
   const defaultValues: SubmitDeliverableFormValues = {
     projectId: defaultProjectId ?? "",
@@ -54,10 +61,12 @@ export function SubmitDeliverableModal({
       onSubmit: submitDeliverableSchema,
     },
     onSubmit: async ({ value }) => {
+      setFieldErrors({});
       if (!selectedFile && (!value.fileUrl.trim() || !value.fileName.trim())) {
-        setServerError(
-          "Attach a file or provide both File URL and File Name.",
-        );
+        setFieldErrors({
+          fileUrl: "Attach a file or provide both File URL and File Name.",
+          fileName: "Attach a file or provide both File URL and File Name.",
+        });
         return;
       }
 
@@ -92,13 +101,43 @@ export function SubmitDeliverableModal({
 
         message.success("Deliverable submitted successfully");
         setSelectedFile(null);
+        setFieldErrors({});
         form.reset();
         onClose();
       } catch (error) {
-        setServerError(parseApiError(error).message);
+        const { fieldErrors: nextFieldErrors, generalError } =
+          parseFormErrors(error);
+        setFieldErrors(nextFieldErrors);
+        setServerError(generalError);
       }
     },
   });
+
+  const clearFieldError = (name: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[name]) return prev;
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
+  };
+
+  const getFieldError = (name: string, errors?: unknown[]): string | null => {
+    const clientMessage = errors?.[0]
+      ? String(
+          (errors[0] as { message?: string })?.message ?? errors[0],
+        )
+      : null;
+    return clientMessage ?? fieldErrors[name] ?? null;
+  };
+
+  const handleClose = () => {
+    setSelectedFile(null);
+    setServerError(null);
+    setFieldErrors({});
+    form.reset();
+    onClose();
+  };
 
   const handleBeforeUpload = (file: RcFile) => {
     setSelectedFile(file);
@@ -108,7 +147,7 @@ export function SubmitDeliverableModal({
   return (
     <Modal
       open={open}
-      onCancel={onClose}
+      onCancel={handleClose}
       title="Submit Deliverable"
       footer={null}
       centered
@@ -154,18 +193,61 @@ export function SubmitDeliverableModal({
                 <Select
                   id="deliv-project"
                   size="large"
-                  placeholder="Select project..."
-                  loading={projectsQuery.isLoading}
+                  showSearch
+                  filterOption={false}
+                  placeholder="Search or select project..."
+                  loading={projectsQuery.isLoading || projectsQuery.isFetching}
                   value={field.state.value || undefined}
+                  onSearch={(val) => {
+                    setProjectPage(1);
+                    setProjectSearch(val);
+                  }}
                   options={projects.map((p) => ({
                     label: p.name,
                     value: p.id,
                   }))}
-                  onChange={(val) => field.handleChange(val)}
+                  status={getFieldError("projectId", field.state.meta.errors) ? "error" : undefined}
+                  onChange={(val) => {
+                    clearFieldError("projectId");
+                    field.handleChange(val);
+                  }}
                 />
-                {field.state.meta.errors[0] && (
+                {projectMeta && projectMeta.total > projectMeta.limit ? (
+                  <Flex justify="space-between" align="center" style={{ marginTop: 4 }}>
+                    <Text type="secondary" style={{ fontSize: 11 }}>
+                      Page {projectMeta.page} of{" "}
+                      {Math.max(1, Math.ceil(projectMeta.total / projectMeta.limit))} (
+                      {projectMeta.total} projects)
+                    </Text>
+                    <Flex gap={6}>
+                      <AppButton
+                        size="small"
+                        variant="secondary"
+                        disabled={projectPage <= 1}
+                        onClick={() => setProjectPage((p) => Math.max(1, p - 1))}
+                      >
+                        Prev
+                      </AppButton>
+                      <AppButton
+                        size="small"
+                        variant="secondary"
+                        disabled={
+                          projectPage >=
+                          Math.max(
+                            1,
+                            Math.ceil(projectMeta.total / projectMeta.limit),
+                          )
+                        }
+                        onClick={() => setProjectPage((p) => p + 1)}
+                      >
+                        Next
+                      </AppButton>
+                    </Flex>
+                  </Flex>
+                ) : null}
+                {getFieldError("projectId", field.state.meta.errors) && (
                   <Text type="danger" style={{ fontSize: 12 }}>
-                    {String(field.state.meta.errors[0]?.message ?? field.state.meta.errors[0])}
+                    {getFieldError("projectId", field.state.meta.errors)}
                   </Text>
                 )}
               </Flex>
@@ -189,13 +271,17 @@ export function SubmitDeliverableModal({
                   id="deliv-title"
                   size="large"
                   placeholder="Checkout UI Prototype"
+                  status={getFieldError("title", field.state.meta.errors) ? "error" : undefined}
                   value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
+                  onChange={(e) => {
+                    clearFieldError("title");
+                    field.handleChange(e.target.value);
+                  }}
                   onBlur={field.handleBlur}
                 />
-                {field.state.meta.errors[0] && (
+                {getFieldError("title", field.state.meta.errors) && (
                   <Text type="danger" style={{ fontSize: 12 }}>
-                    {String(field.state.meta.errors[0]?.message ?? field.state.meta.errors[0])}
+                    {getFieldError("title", field.state.meta.errors)}
                   </Text>
                 )}
               </Flex>
@@ -219,9 +305,18 @@ export function SubmitDeliverableModal({
                   id="deliv-desc"
                   rows={2}
                   placeholder="Summary of deliverable scope..."
+                  status={getFieldError("description", field.state.meta.errors) ? "error" : undefined}
                   value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
+                  onChange={(e) => {
+                    clearFieldError("description");
+                    field.handleChange(e.target.value);
+                  }}
                 />
+                {getFieldError("description", field.state.meta.errors) && (
+                  <Text type="danger" style={{ fontSize: 12 }}>
+                    {getFieldError("description", field.state.meta.errors)}
+                  </Text>
+                )}
               </Flex>
             )}
           </form.Field>
@@ -242,9 +337,18 @@ export function SubmitDeliverableModal({
                 <Input
                   id="deliv-note"
                   placeholder="Initial draft ready for client review..."
+                  status={getFieldError("changeNote", field.state.meta.errors) ? "error" : undefined}
                   value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
+                  onChange={(e) => {
+                    clearFieldError("changeNote");
+                    field.handleChange(e.target.value);
+                  }}
                 />
+                {getFieldError("changeNote", field.state.meta.errors) && (
+                  <Text type="danger" style={{ fontSize: 12 }}>
+                    {getFieldError("changeNote", field.state.meta.errors)}
+                  </Text>
+                )}
               </Flex>
             )}
           </form.Field>
@@ -268,6 +372,16 @@ export function SubmitDeliverableModal({
                 {selectedFile ? selectedFile.name : "Select File to Upload"}
               </AppButton>
             </Upload>
+            {selectedFile ? (
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                Selected file: <Text strong>{selectedFile.name}</Text>
+              </Text>
+            ) : null}
+            {fieldErrors.file && (
+              <Text type="danger" style={{ fontSize: 12 }}>
+                {fieldErrors.file}
+              </Text>
+            )}
           </Flex>
 
           {!selectedFile && (
@@ -280,20 +394,42 @@ export function SubmitDeliverableModal({
             >
               <form.Field name="fileName">
                 {(field) => (
-                  <Input
-                    placeholder="Or File Name (e.g. spec-v1.pdf)"
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                  />
+                  <Flex vertical gap={4}>
+                    <Input
+                      placeholder="Or File Name (e.g. spec-v1.pdf)"
+                      status={getFieldError("fileName", field.state.meta.errors) ? "error" : undefined}
+                      value={field.state.value}
+                      onChange={(e) => {
+                        clearFieldError("fileName");
+                        field.handleChange(e.target.value);
+                      }}
+                    />
+                    {getFieldError("fileName", field.state.meta.errors) && (
+                      <Text type="danger" style={{ fontSize: 12 }}>
+                        {getFieldError("fileName", field.state.meta.errors)}
+                      </Text>
+                    )}
+                  </Flex>
                 )}
               </form.Field>
               <form.Field name="fileUrl">
                 {(field) => (
-                  <Input
-                    placeholder="Or File URL (https://...)"
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                  />
+                  <Flex vertical gap={4}>
+                    <Input
+                      placeholder="Or File URL (https://...)"
+                      status={getFieldError("fileUrl", field.state.meta.errors) ? "error" : undefined}
+                      value={field.state.value}
+                      onChange={(e) => {
+                        clearFieldError("fileUrl");
+                        field.handleChange(e.target.value);
+                      }}
+                    />
+                    {getFieldError("fileUrl", field.state.meta.errors) && (
+                      <Text type="danger" style={{ fontSize: 12 }}>
+                        {getFieldError("fileUrl", field.state.meta.errors)}
+                      </Text>
+                    )}
+                  </Flex>
                 )}
               </form.Field>
             </div>
@@ -307,7 +443,7 @@ export function SubmitDeliverableModal({
               borderTop: "1px solid var(--of-border-subtle)",
             }}
           >
-            <AppButton variant="secondary" onClick={onClose}>
+            <AppButton variant="secondary" onClick={handleClose}>
               Cancel
             </AppButton>
             <form.Subscribe selector={(s) => [s.isSubmitting] as const}>

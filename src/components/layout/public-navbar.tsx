@@ -1,14 +1,19 @@
 import Link from "next/link";
 import { SectionContainer } from "@/components/ui/section-container";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { orbitflowRadius, orbitflowSpacing, orbitflowTypography } from "@/theme/tokens";
+import {
+  orbitflowRadius,
+  orbitflowSpacing,
+  orbitflowTypography,
+} from "@/theme/tokens";
+import { PublicNavbarAuthActions } from "./public-navbar-auth.client";
 import { PublicNavbarMobile } from "./public-navbar-mobile.client";
 
 const NAV_LINKS = [
-  { label: "Features", href: "/#features" },
+  { label: "Features", href: "/features" },
   { label: "Pricing", href: "/pricing" },
   { label: "About", href: "/about" },
-  { label: "Privacy", href: "/privacy" },
+  { label: "Privacy", href: "/privacy-policy" },
 ] as const;
 
 export function PublicNavbar() {
@@ -117,39 +122,7 @@ export function PublicNavbar() {
           }}
         >
           <ThemeToggle />
-          <Link
-            href="/login"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              padding: "6px 14px",
-              borderRadius: orbitflowRadius.sm,
-              fontSize: orbitflowTypography.scale.bodyMdMedium.fontSize,
-              fontWeight: orbitflowTypography.scale.bodyMdMedium.fontWeight,
-              color: "var(--of-on-surface-secondary)",
-              whiteSpace: "nowrap",
-            }}
-          >
-            Log In
-          </Link>
-          <Link
-            href="/register"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              padding: "6px 14px",
-              borderRadius: orbitflowRadius.sm,
-              backgroundColor: "var(--of-primary)",
-              color: "var(--of-on-primary)",
-              fontSize: orbitflowTypography.scale.bodyMdMedium.fontSize,
-              fontWeight: orbitflowTypography.scale.bodyMdMedium.fontWeight,
-              whiteSpace: "nowrap",
-            }}
-          >
-            Get Started
-          </Link>
+          <PublicNavbarAuthActions />
         </div>
 
         <PublicNavbarMobile links={NAV_LINKS} />

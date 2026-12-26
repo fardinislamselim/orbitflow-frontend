@@ -5,7 +5,7 @@ import {
   LockOutlined,
   PlusOutlined,
 } from "@ant-design/icons";
-import { Avatar, Flex, Select, Typography } from "antd";
+import { Alert, Avatar, Flex, Grid, Pagination, Select, Typography } from "antd";
 import { useEffect, useMemo, useState } from "react";
 import {
   AppButton,
@@ -16,6 +16,7 @@ import {
   StatusBadge,
 } from "@/components/ui";
 import { useMyOrganizationsQuery } from "@/features/organizations/hooks/use-organizations";
+import { parseApiError } from "@/lib/api/client";
 import { selectActiveOrgId, useAppSelector } from "@/store";
 import {
   orbitflowRadius,
@@ -57,6 +58,7 @@ export function DeliverablesWorkspaceView({
   projectId?: string;
 }) {
   const activeOrgId = useAppSelector(selectActiveOrgId);
+  const screens = Grid.useBreakpoint();
   const orgsQuery = useMyOrganizationsQuery();
   const orgs = orgsQuery.data ?? [];
   const activeOrg = useMemo(
@@ -67,6 +69,7 @@ export function DeliverablesWorkspaceView({
   const [statusFilter, setStatusFilter] = useState<
     DeliverableStatus | undefined
   >(undefined);
+  const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(
     initialSelectedId ?? null,
   );
@@ -78,13 +81,19 @@ export function DeliverablesWorkspaceView({
   const [approveOpen, setApproveOpen] = useState(false);
   const [changesOpen, setChangesOpen] = useState(false);
 
+  useEffect(() => {
+    setPage(1);
+  }, [projectId]);
+
   const deliverablesQuery = useDeliverablesQuery({
     projectId,
     status: statusFilter,
-    limit: 50,
+    page,
+    limit: 20,
   });
 
   const deliverables = deliverablesQuery.data?.data ?? [];
+  const meta = deliverablesQuery.data?.meta;
 
   useEffect(() => {
     if (deliverables.length > 0 && !deliverables.some((d) => d.id === selectedId)) {
@@ -133,7 +142,10 @@ export function DeliverablesWorkspaceView({
               allowClear
               placeholder="All Statuses"
               value={statusFilter}
-              onChange={(val) => setStatusFilter(val)}
+              onChange={(val) => {
+              setPage(1);
+              setStatusFilter(val);
+            }}
               style={{ width: 180 }}
               options={[
                 { label: "SUBMITTED", value: "SUBMITTED" },
@@ -157,6 +169,21 @@ export function DeliverablesWorkspaceView({
 
       {deliverablesQuery.isLoading ? (
         <LoadingSkeleton variant="page" rows={6} />
+      ) : deliverablesQuery.isError ? (
+        <Alert
+          type="error"
+          showIcon
+          title="Unable to load deliverables"
+          description={parseApiError(deliverablesQuery.error).message}
+          action={
+            <AppButton
+              size="small"
+              onClick={() => void deliverablesQuery.refetch()}
+            >
+              Retry
+            </AppButton>
+          }
+        />
       ) : deliverables.length === 0 ? (
         <EmptyState
           title="No deliverables found"
@@ -177,7 +204,9 @@ export function DeliverablesWorkspaceView({
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "minmax(260px, 1fr) minmax(0, 2fr)",
+            gridTemplateColumns: screens.md
+              ? "minmax(260px, 1fr) minmax(0, 2fr)"
+              : "1fr",
             gap: orbitflowSpacing.gutterLg,
             alignItems: "start",
           }}
@@ -255,6 +284,18 @@ export function DeliverablesWorkspaceView({
                 </button>
               );
             })}
+            {meta && meta.total > meta.limit ? (
+              <Flex justify="center" style={{ paddingTop: 8 }}>
+                <Pagination
+                  size="small"
+                  current={meta.page}
+                  pageSize={meta.limit}
+                  total={meta.total}
+                  showSizeChanger={false}
+                  onChange={(nextPage) => setPage(nextPage)}
+                />
+              </Flex>
+            ) : null}
           </Flex>
 
           {selectedDeliverable && (

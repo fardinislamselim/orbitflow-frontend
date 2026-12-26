@@ -176,10 +176,6 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
   return (
     <ProjectShell
       projectId={project.id}
-      projectName={project.name}
-      workspaceName={project.workspace.name}
-      visibility={project.workspace.type}
-      description={project.description ?? undefined}
       actions={
         <Space wrap size={8}>
           <Link href="/projects">

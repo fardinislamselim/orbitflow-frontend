@@ -7,7 +7,7 @@ import { orbitflowSpacing, orbitflowTypography } from "@/theme/tokens";
 export const metadata: Metadata = {
   title: "Privacy Policy — OrbitFlow",
   description:
-    "How OrbitFlow collects, isolates, and protects organization, workspace, and client portal data.",
+    "Draft privacy information for OrbitFlow, pending team and legal review.",
 };
 
 const POLICY_SECTIONS = [
@@ -33,7 +33,7 @@ const POLICY_SECTIONS = [
   },
   {
     heading: "6. Contact",
-    body: "For privacy requests, data exports, or security questions, contact our team at privacy@orbitflow.app.",
+    body: "A verified privacy contact method will be added after team review.",
   },
 ] as const;
 
@@ -88,7 +88,8 @@ export default function PrivacyPage() {
                 color: "var(--of-on-surface-muted)",
               }}
             >
-              Last updated: December 17, 2026
+              Draft for team and legal review. These statements are not an
+              approved privacy policy.
             </p>
           </header>
 

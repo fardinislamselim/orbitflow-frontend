@@ -7,6 +7,7 @@ import {
   Checkbox,
   Empty,
   Input,
+  Pagination,
   Select,
   Skeleton,
   Space,
@@ -39,6 +40,7 @@ const colors = orbitflowColors.light;
 interface TaskKanbanBoardProps {
   projectId?: string;
   currentUserId?: string;
+  defaultOnlyMyTasks?: boolean;
   availableAssignees?: TaskUserSummary[];
   showHeaderAction?: boolean;
   commentsSlot?: (task: Task) => ReactNode;
@@ -48,6 +50,7 @@ interface TaskKanbanBoardProps {
 export function TaskKanbanBoard({
   projectId,
   currentUserId,
+  defaultOnlyMyTasks = false,
   availableAssignees = [],
   showHeaderAction = true,
   commentsSlot,
@@ -60,7 +63,8 @@ export function TaskKanbanBoard({
   const [assigneeFilter, setAssigneeFilter] = useState<string | undefined>(
     undefined,
   );
-  const [onlyMyTasks, setOnlyMyTasks] = useState(false);
+  const [onlyMyTasks, setOnlyMyTasks] = useState(defaultOnlyMyTasks);
+  const [page, setPage] = useState(1);
 
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -79,11 +83,12 @@ export function TaskKanbanBoard({
       search: search.trim() || undefined,
       priority: priorityFilter,
       assigneeId: effectiveAssigneeId,
+      page,
       limit: 100,
       sortBy: "position" as const,
       sortOrder: "asc" as const,
     }),
-    [search, priorityFilter, effectiveAssigneeId],
+    [search, priorityFilter, effectiveAssigneeId, page],
   );
 
   const projectTasksQuery = useProjectTasks(
@@ -91,12 +96,16 @@ export function TaskKanbanBoard({
     queryFilters,
     Boolean(projectId),
   );
-  const allTasksQuery = useTasks(queryFilters, !projectId);
+  const allTasksQuery = useTasks(
+    queryFilters,
+    !projectId && (!defaultOnlyMyTasks || Boolean(currentUserId)),
+  );
   const activeQuery = projectId ? projectTasksQuery : allTasksQuery;
 
   const moveTaskMutation = useMoveTask();
 
   const tasks = activeQuery.data?.data ?? [];
+  const meta = activeQuery.data?.meta;
 
   const derivedAssignees = useMemo(() => {
     const map = new Map<string, TaskUserSummary>();
@@ -181,7 +190,6 @@ export function TaskKanbanBoard({
         status: targetStatus,
         position: nextPosition,
         version: draggedTask.version,
-        expectedUpdatedAt: draggedTask.updatedAt,
       },
     });
     setDraggedTask(null);
@@ -218,7 +226,10 @@ export function TaskKanbanBoard({
             prefix={<SearchOutlined style={{ color: colors.onSurfaceMuted }} />}
             placeholder="Search tasks..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setPage(1);
+              setSearch(e.target.value);
+            }}
             style={{ width: 220 }}
           />
 
@@ -226,7 +237,10 @@ export function TaskKanbanBoard({
             allowClear
             placeholder="All Priorities"
             value={priorityFilter}
-            onChange={(val) => setPriorityFilter(val)}
+            onChange={(val) => {
+              setPage(1);
+              setPriorityFilter(val);
+            }}
             style={{ width: 150 }}
             options={TASK_PRIORITIES.map((priority) => ({
               value: priority,
@@ -273,7 +287,10 @@ export function TaskKanbanBoard({
           {currentUserId && (
             <Checkbox
               checked={onlyMyTasks}
-              onChange={(e) => setOnlyMyTasks(e.target.checked)}
+              onChange={(e) => {
+                setPage(1);
+                setOnlyMyTasks(e.target.checked);
+              }}
             >
               My Tasks
             </Checkbox>
@@ -470,6 +487,31 @@ export function TaskKanbanBoard({
           })}
         </div>
       )}
+
+      {meta && meta.total > 0 ? (
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 12,
+          }}
+        >
+          <Text style={{ fontSize: 12, color: colors.onSurfaceMuted }}>
+            Showing {tasks.length} of {meta.total} tasks
+          </Text>
+          {meta.total > meta.limit ? (
+            <Pagination
+              current={meta.page}
+              pageSize={meta.limit}
+              total={meta.total}
+              showSizeChanger={false}
+              onChange={(nextPage) => setPage(nextPage)}
+            />
+          ) : null}
+        </div>
+      ) : null}
 
       <TaskFormModal
         key={editingTask?.id ?? `new-${createDefaultStatus}`}

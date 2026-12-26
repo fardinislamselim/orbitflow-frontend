@@ -2,18 +2,49 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useMemo } from "react";
+import { isClientRole } from "@/constants/routes";
+import { useMe } from "@/features/auth/hooks/use-auth";
+import { getStoredOrgId } from "@/features/organizations/api/organizations.api";
+import { useMyOrganizationsQuery } from "@/features/organizations/hooks/use-organizations";
+import { isOrgAdminRole } from "@/features/organizations/utils/roles";
+import { selectActiveOrgId, useAppSelector } from "@/store";
 import { orbitflowSpacing, orbitflowTypography } from "@/theme/tokens";
 
 const SETTINGS_TABS = [
-  { label: "General", href: "/settings", exact: true },
-  { label: "Members", href: "/settings/members", exact: false },
-  { label: "Billing", href: "/settings/billing", exact: false },
-  { label: "Audit Logs", href: "/settings/audit-logs", exact: false },
-  { label: "Profile & Security", href: "/settings/profile", exact: false },
+  { label: "General", href: "/settings", exact: true, internalOnly: true, adminOnly: false },
+  { label: "Members", href: "/settings/members", exact: false, internalOnly: true, adminOnly: false },
+  { label: "Billing", href: "/settings/billing", exact: false, internalOnly: true, adminOnly: true },
+  { label: "Audit Logs", href: "/settings/audit-logs", exact: false, internalOnly: false, adminOnly: false },
+  { label: "Profile & Security", href: "/settings/profile", exact: false, internalOnly: false, adminOnly: false },
 ] as const;
 
 export function SettingsTabs() {
   const pathname = usePathname();
+  const reduxOrgId = useAppSelector(selectActiveOrgId);
+  const meQuery = useMe();
+  const orgsQuery = useMyOrganizationsQuery();
+
+  const orgs = orgsQuery.data ?? [];
+  const storedOrReduxOrgId = reduxOrgId ?? getStoredOrgId();
+  const activeOrg = useMemo(
+    () =>
+      orgs.find((o) => o.id === storedOrReduxOrgId) ?? orgs[0] ?? null,
+    [orgs, storedOrReduxOrgId],
+  );
+
+  const effectiveRole =
+    meQuery.data?.role === "SUPER_ADMIN"
+      ? "SUPER_ADMIN"
+      : (activeOrg?.role ?? meQuery.data?.role);
+  const isOrgAdmin = isOrgAdminRole(effectiveRole);
+  const isClient = isClientRole(effectiveRole);
+
+  const visibleTabs = SETTINGS_TABS.filter((tab) => {
+    if (tab.adminOnly && !isOrgAdmin) return false;
+    if (tab.internalOnly && isClient) return false;
+    return true;
+  });
 
   return (
     <nav
@@ -26,7 +57,7 @@ export function SettingsTabs() {
         overflowX: "auto",
       }}
     >
-      {SETTINGS_TABS.map((tab) => {
+      {visibleTabs.map((tab) => {
         const isActive = tab.exact
           ? pathname === tab.href
           : pathname.startsWith(tab.href);

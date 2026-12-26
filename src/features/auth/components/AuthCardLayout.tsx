@@ -66,6 +66,50 @@ export function AuthCardLayout({
         padding: orbitflowSpacing.gutterLg,
       }}
     >
+{/* Top Left Brand Logo */}
+<div
+  style={{
+    position: "absolute",
+    top: orbitflowSpacing.gutterMd,
+    left: orbitflowSpacing.gutterMd,
+  }}
+>
+  <Link
+    href="/"
+    style={{
+      display: "inline-flex",
+      alignItems: "center",
+      gap: 10,
+      textDecoration: "none",
+    }}
+  >
+    <div
+      style={{
+        width: 36,
+        height: 36,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: orbitflowRadius.sm,
+        backgroundColor: "var(--of-primary)",
+      }}
+    >
+      <OrbitFlowBrandMark />
+    </div>
+
+    <span
+      style={{
+        fontSize: 19,
+        fontWeight: 700,
+        letterSpacing: "-0.5px",
+        color: "var(--of-on-surface)",
+      }}
+    >
+      OrbitFlow
+    </span>
+  </Link>
+</div>
+     
       <div
         style={{
           position: "absolute",
@@ -99,23 +143,31 @@ export function AuthCardLayout({
               marginBottom: orbitflowSpacing.gutterLg,
             }}
           >
-            <Flex
-              align="center"
-              justify="center"
+            <Link
+              href="/"
+              aria-label="OrbitFlow Home"
               style={{
-                width: 36,
-                height: 36,
-                borderRadius: orbitflowRadius.sm,
+                display: "inline-flex",
                 marginBottom: orbitflowSpacing.gutterMd,
-                backgroundColor: isBrand
-                  ? "var(--of-primary)"
-                  : "var(--of-internal-bg)",
-                color: isBrand ? "var(--of-on-primary)" : "var(--of-primary)",
-                fontSize: 18,
               }}
             >
-              {icon ?? <OrbitFlowBrandMark />}
-            </Flex>
+              <Flex
+                align="center"
+                justify="center"
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: orbitflowRadius.sm,
+                  backgroundColor: isBrand
+                    ? "var(--of-primary)"
+                    : "var(--of-internal-bg)",
+                  color: isBrand ? "var(--of-on-primary)" : "var(--of-primary)",
+                  fontSize: 18,
+                }}
+              >
+                {icon ?? <OrbitFlowBrandMark />}
+              </Flex>
+            </Link>
 
             <Title
               level={3}

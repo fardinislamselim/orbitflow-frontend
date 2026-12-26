@@ -1,27 +1,36 @@
 import Link from "next/link";
 import { SectionContainer } from "@/components/ui/section-container";
-import { orbitflowRadius, orbitflowSpacing, orbitflowTypography } from "@/theme/tokens";
+import {
+  orbitflowRadius,
+  orbitflowSpacing,
+  orbitflowTypography,
+} from "@/theme/tokens";
 
 const FOOTER_COLUMNS = [
   {
     heading: "Product",
     links: [
-      { label: "Features", href: "/#features" },
+      { label: "Features", href: "/features" },
       { label: "Pricing", href: "/pricing" },
       { label: "Security", href: "/#security" },
+      { label: "FAQ", href: "/#faq" },
     ],
   },
   {
     heading: "Company",
     links: [
       { label: "About", href: "/about" },
+      { label: "Contact", href: "/contact" },
       { label: "Log In", href: "/login" },
       { label: "Get Started", href: "/register" },
     ],
   },
   {
     heading: "Legal",
-    links: [{ label: "Privacy Policy", href: "/privacy" }],
+    links: [
+      { label: "Privacy Policy", href: "/privacy-policy" },
+      { label: "Terms", href: "/terms" },
+    ],
   },
 ] as const;
 
@@ -111,7 +120,8 @@ export function PublicFooter() {
                 color: "var(--of-on-surface-muted)",
               }}
             >
-              Calm multi-tenant project delivery and client portals for modern teams.
+              Calm multi-tenant project delivery and client portals for modern
+              teams.
             </p>
           </div>
 
@@ -155,7 +165,8 @@ export function PublicFooter() {
                         href={link.href}
                         style={{
                           fontSize: orbitflowTypography.scale.bodyMd.fontSize,
-                          lineHeight: orbitflowTypography.scale.bodyMd.lineHeight,
+                          lineHeight:
+                            orbitflowTypography.scale.bodyMd.lineHeight,
                           color: "var(--of-on-surface-secondary)",
                         }}
                       >
@@ -177,7 +188,7 @@ export function PublicFooter() {
             color: "var(--of-on-surface-muted)",
           }}
         >
-          © 2026 OrbitFlow Inc. All rights reserved.
+          © 2026 OrbitFlow. All rights reserved.
         </div>
       </SectionContainer>
     </footer>

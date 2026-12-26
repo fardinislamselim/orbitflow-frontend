@@ -9,8 +9,9 @@ import {
 } from "@ant-design/icons";
 import { Button, Flex, Space, Typography, Upload } from "antd";
 import type { RcFile } from "antd/es/upload";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  AppButton,
   AppCard,
   ConfirmModal,
   EmptyState,
@@ -57,12 +58,40 @@ export function TaskAttachmentsSection({ taskId }: { taskId: string }) {
   const isClient = isClientRole(effectiveRole);
   const isManager = effectiveRole ? MANAGER_ROLES.has(effectiveRole) : false;
 
-  const attachmentsQuery = useTaskAttachments(taskId);
+  const [page, setPage] = useState(1);
+  const [loadedAttachments, setLoadedAttachments] = useState<TaskAttachment[]>(
+    [],
+  );
+
+  const attachmentsQuery = useTaskAttachments(taskId, page, 50);
+  const attachmentsMeta = attachmentsQuery.data?.meta;
   const uploadMutation = useUploadTaskAttachment(taskId);
   const deleteMutation = useDeleteAttachment(taskId);
 
   const [deleteTarget, setDeleteTarget] = useState<TaskAttachment | null>(null);
-  const attachments = attachmentsQuery.data ?? [];
+
+  useEffect(() => {
+    setPage(1);
+    setLoadedAttachments([]);
+  }, [taskId]);
+
+  useEffect(() => {
+    const pageRows = attachmentsQuery.data?.data;
+    if (!pageRows) return;
+    if (page === 1) {
+      setLoadedAttachments(pageRows);
+      return;
+    }
+    setLoadedAttachments((prev) => {
+      const map = new Map(prev.map((item) => [item.id, item]));
+      for (const item of pageRows) {
+        map.set(item.id, item);
+      }
+      return Array.from(map.values());
+    });
+  }, [attachmentsQuery.data, page]);
+
+  const attachments = loadedAttachments;
 
   const handleUpload = async (file: RcFile) => {
     await uploadMutation.mutateAsync(file);
@@ -114,7 +143,7 @@ export function TaskAttachmentsSection({ taskId }: { taskId: string }) {
           </Dragger>
         ) : null}
 
-        {attachmentsQuery.isLoading ? (
+        {attachmentsQuery.isLoading && loadedAttachments.length === 0 ? (
           <LoadingSkeleton rows={2} />
         ) : attachments.length === 0 ? (
           <EmptyState
@@ -126,9 +155,7 @@ export function TaskAttachmentsSection({ taskId }: { taskId: string }) {
             {attachments.map((item) => {
               const canDelete =
                 item.uploadedBy === currentUserId || isManager;
-              const visibilityStatus = item.commentId
-                ? "CLIENT_VISIBLE"
-                : "INTERNAL";
+              const visibilityStatus = item.visibility;
 
               return (
                 <Flex
@@ -184,11 +211,7 @@ export function TaskAttachmentsSection({ taskId }: { taskId: string }) {
                         </Text>
                         <StatusBadge
                           status={visibilityStatus}
-                          label={
-                            visibilityStatus === "CLIENT_VISIBLE"
-                              ? "Shared"
-                              : "Internal"
-                          }
+                          label={visibilityStatus}
                         />
                       </Space>
                     </Flex>
@@ -221,6 +244,18 @@ export function TaskAttachmentsSection({ taskId }: { taskId: string }) {
                 </Flex>
               );
             })}
+            {attachmentsMeta && loadedAttachments.length < attachmentsMeta.total ? (
+              <Flex justify="center">
+                <AppButton
+                  size="small"
+                  variant="secondary"
+                  loading={attachmentsQuery.isFetching}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Load more ({loadedAttachments.length} / {attachmentsMeta.total})
+                </AppButton>
+              </Flex>
+            ) : null}
           </Flex>
         )}
       </Flex>

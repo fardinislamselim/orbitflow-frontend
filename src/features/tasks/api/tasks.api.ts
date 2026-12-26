@@ -1,5 +1,5 @@
 import { apiClient } from "@/lib/api/client";
-import type { ApiResponse } from "@/types/api";
+import type { ApiResponse, PaginatedResponse } from "@/types/api";
 import type {
   AddTaskDependencyPayload,
   AssignTaskPayload,
@@ -211,8 +211,8 @@ export const tasksApi = {
     taskId: string,
     page = 1,
     limit = 50,
-  ): Promise<ApiResponse<TaskComment[]>> {
-    return apiClient<ApiResponse<TaskComment[]>>("/comments", {
+  ): Promise<PaginatedResponse<TaskComment>> {
+    return apiClient<PaginatedResponse<TaskComment>>("/comments", {
       method: "GET",
       query: { taskId, page, limit },
     });
@@ -260,8 +260,8 @@ export const tasksApi = {
     taskId: string,
     page = 1,
     limit = 50,
-  ): Promise<ApiResponse<TaskAttachment[]>> {
-    return apiClient<ApiResponse<TaskAttachment[]>>("/attachments", {
+  ): Promise<PaginatedResponse<TaskAttachment>> {
+    return apiClient<PaginatedResponse<TaskAttachment>>("/attachments", {
       method: "GET",
       query: { taskId, page, limit },
     });

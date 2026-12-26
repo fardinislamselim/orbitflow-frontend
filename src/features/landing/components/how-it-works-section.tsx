@@ -1,6 +1,29 @@
 import { AppCard } from "@/components/ui";
 import { orbitflowSpacing, orbitflowTypography } from "@/theme/tokens";
 
+const STEPS = [
+  {
+    number: "01",
+    title: "Create your organization",
+    description: "Set up your team and its workspaces.",
+  },
+  {
+    number: "02",
+    title: "Invite collaborators",
+    description: "Bring team members and clients into the right spaces.",
+  },
+  {
+    number: "03",
+    title: "Plan projects and tasks",
+    description: "Organize work and follow progress on the board.",
+  },
+  {
+    number: "04",
+    title: "Share deliverables",
+    description: "Send work for client review and capture feedback.",
+  },
+] as const;
+
 export function HowItWorksSection() {
   return (
     <section aria-labelledby="how-it-works-title">
@@ -9,6 +32,7 @@ export function HowItWorksSection() {
         style={{
           textAlign: "center",
           fontSize: orbitflowTypography.scale.headlineLg.fontSize,
+          fontWeight: orbitflowTypography.scale.headlineLg.fontWeight,
           color: "var(--of-on-surface)",
           marginBottom: orbitflowSpacing.gutterLg,
         }}
@@ -16,43 +40,51 @@ export function HowItWorksSection() {
         How OrbitFlow Works
       </h2>
 
-      <div className="of-grid-2">
-        {[
-          {
-            step: "01",
-            title: "Create Organization",
-            description: "Set up your organization and workspace.",
-          },
-          {
-            step: "02",
-            title: "Invite Your Team",
-            description: "Add team members and clients.",
-          },
-          {
-            step: "03",
-            title: "Manage Projects",
-            description: "Organize tasks and track progress.",
-          },
-          {
-            step: "04",
-            title: "Get Client Approval",
-            description: "Share deliverables and collect feedback.",
-          },
-        ].map((item) => (
-          <AppCard key={item.step} padding="lg">
-            <span
+      <ol className="of-grid-2" style={{ listStyle: "none" }}>
+        {STEPS.map((step) => (
+          <li key={step.number}>
+            <AppCard
+              padding="lg"
               style={{
-                color: "var(--of-primary)",
-                fontWeight: 600,
+                height: "100%",
+                display: "flex",
+                flexDirection: "column",
+                gap: orbitflowSpacing.gutterSm,
               }}
             >
-              STEP {item.step}
-            </span>
-            <h3>{item.title}</h3>
-            <p>{item.description}</p>
-          </AppCard>
+              <span
+                aria-hidden="true"
+                style={{
+                  color: "var(--of-primary)",
+                  fontFamily: "var(--font-source-code-pro), monospace",
+                  fontSize: orbitflowTypography.scale.labelMono.fontSize,
+                  fontWeight: orbitflowTypography.scale.labelMono.fontWeight,
+                }}
+              >
+                STEP {step.number}
+              </span>
+              <h3
+                style={{
+                  fontSize: orbitflowTypography.scale.titleMd.fontSize,
+                  fontWeight: orbitflowTypography.scale.titleMd.fontWeight,
+                  color: "var(--of-on-surface)",
+                }}
+              >
+                {step.title}
+              </h3>
+              <p
+                style={{
+                  fontSize: orbitflowTypography.scale.bodyMd.fontSize,
+                  lineHeight: orbitflowTypography.scale.bodyMd.lineHeight,
+                  color: "var(--of-on-surface-secondary)",
+                }}
+              >
+                {step.description}
+              </p>
+            </AppCard>
+          </li>
         ))}
-      </div>
+      </ol>
     </section>
   );
 }

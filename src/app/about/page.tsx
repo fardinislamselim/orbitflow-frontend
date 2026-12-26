@@ -149,6 +149,61 @@ export default function AboutPage() {
             </div>
           </section>
 
+          <section aria-labelledby="about-team-title">
+            <AppCard
+              padding="xl"
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: orbitflowSpacing.gutterSm,
+                backgroundColor: "var(--of-surface-card)",
+              }}
+            >
+              <p
+                style={{
+                  color: "var(--of-primary)",
+                  fontSize: orbitflowTypography.scale.labelSm.fontSize,
+                  fontWeight: orbitflowTypography.scale.labelSm.fontWeight,
+                }}
+              >
+                THE TEAM
+              </p>
+              <h2
+                id="about-team-title"
+                style={{
+                  fontSize: orbitflowTypography.scale.headlineLg.fontSize,
+                  fontWeight: orbitflowTypography.scale.headlineLg.fontWeight,
+                  color: "var(--of-on-surface)",
+                }}
+              >
+                Built by Team Dev Forge
+              </h2>
+              <p
+                style={{
+                  fontSize: orbitflowTypography.scale.bodyMd.fontSize,
+                  lineHeight: orbitflowTypography.scale.bodyMd.lineHeight,
+                  color: "var(--of-on-surface-secondary)",
+                }}
+              >
+                OrbitFlow is our team project for bringing internal project
+                delivery and client review into a clearer workflow. We are
+                shaping the public experience around the same calm visual system
+                used across the product.
+              </p>
+              <Link
+                href="/features"
+                style={{
+                  alignSelf: "flex-start",
+                  color: "var(--of-primary)",
+                  fontSize: orbitflowTypography.scale.bodyMdMedium.fontSize,
+                  fontWeight: orbitflowTypography.scale.bodyMdMedium.fontWeight,
+                }}
+              >
+                Explore the features →
+              </Link>
+            </AppCard>
+          </section>
+
           <AppCard
             padding="lg"
             style={{

@@ -4,6 +4,7 @@ import { PublicNavbar } from "@/components/layout/public-navbar";
 import { SectionContainer } from "@/components/ui";
 import { CollaborationSection } from "@/features/landing/components/collaboration-section";
 import { CtaSection } from "@/features/landing/components/cta-section";
+import { FaqSection } from "@/features/landing/components/faq-section";
 import { FeaturesSection } from "@/features/landing/components/features-section";
 import { HeroSection } from "@/features/landing/components/hero-section";
 import { HowItWorksSection } from "@/features/landing/components/how-it-works-section";
@@ -57,6 +58,7 @@ export default function HomePage() {
           <TrustSecuritySection />
           <PricingSection />
           <TestimonialsSection />
+          <FaqSection />
 
           <CtaSection />
         </SectionContainer>

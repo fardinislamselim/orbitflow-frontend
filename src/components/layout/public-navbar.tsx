@@ -1,12 +1,16 @@
 import Link from "next/link";
 import { SectionContainer } from "@/components/ui/section-container";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { orbitflowRadius, orbitflowSpacing, orbitflowTypography } from "@/theme/tokens";
+import {
+  orbitflowRadius,
+  orbitflowSpacing,
+  orbitflowTypography,
+} from "@/theme/tokens";
 import { PublicNavbarAuthActions } from "./public-navbar-auth.client";
 import { PublicNavbarMobile } from "./public-navbar-mobile.client";
 
 const NAV_LINKS = [
-  { label: "Features", href: "/#features" },
+  { label: "Features", href: "/features" },
   { label: "Pricing", href: "/pricing" },
   { label: "About", href: "/about" },
   { label: "Privacy", href: "/privacy" },

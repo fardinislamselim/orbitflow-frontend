@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PublicFooter } from "@/components/layout/public-footer";
 import { PublicNavbar } from "@/components/layout/public-navbar";
 import { SectionContainer } from "@/components/ui";
+import { CollaborationSection } from "@/features/landing/components/collaboration-section";
 import { CtaSection } from "@/features/landing/components/cta-section";
 import { FeaturesSection } from "@/features/landing/components/features-section";
 import { HeroSection } from "@/features/landing/components/hero-section";
@@ -50,6 +51,7 @@ export default function HomePage() {
 
           <FeaturesSection />
           <HowItWorksSection />
+          <CollaborationSection />
           <TrustSecuritySection />
 
           <CtaSection />

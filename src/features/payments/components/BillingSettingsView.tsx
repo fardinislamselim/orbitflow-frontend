@@ -18,6 +18,7 @@ import {
   LoadingSkeleton,
   StatusBadge,
 } from "@/components/ui";
+import { AiTokenUsageCard } from "@/features/ai/components/AiTokenUsageCard";
 import {
   getStoredOrgId,
   persistActiveOrgId,
@@ -404,6 +405,12 @@ export function BillingSettingsView() {
           </div>
         </Flex>
       </AppCard>
+
+      <AiTokenUsageCard
+        organizationId={resolvedOrgId}
+        onUpgradeClick={() => void handleUpgrade()}
+        upgradeLoading={checkoutMutation.isPending}
+      />
 
       <AppCard padding="xl">
         <Flex vertical gap={orbitflowSpacing.gutterMd}>

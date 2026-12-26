@@ -1,6 +1,6 @@
 "use client";
 
-import { PlusOutlined, SearchOutlined } from "@ant-design/icons";
+import { PlusOutlined, SearchOutlined, ThunderboltOutlined } from "@ant-design/icons";
 import {
   Alert,
   Button,
@@ -15,6 +15,12 @@ import {
 } from "antd";
 import type { DragEvent, ReactNode } from "react";
 import { useMemo, useState } from "react";
+import { AiBriefToTasksModal } from "@/features/ai/components/AiBriefToTasksModal";
+import { useMe } from "@/features/auth/hooks/use-auth";
+import { getStoredOrgId } from "@/features/organizations/api/organizations.api";
+import { useMyOrganizationsQuery } from "@/features/organizations/hooks/use-organizations";
+import { isOrgAdminRole } from "@/features/organizations/utils/roles";
+import { selectActiveOrgId, useAppSelector } from "@/store";
 import {
   orbitflowColors,
   orbitflowRadius,
@@ -68,9 +74,25 @@ export function TaskKanbanBoard({
 
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [aiModalOpen, setAiModalOpen] = useState(false);
   const [createDefaultStatus, setCreateDefaultStatus] =
     useState<TaskStatus>("TODO");
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+
+  const reduxOrgId = useAppSelector(selectActiveOrgId);
+  const meQuery = useMe();
+  const orgsQuery = useMyOrganizationsQuery();
+  const orgs = orgsQuery.data ?? [];
+  const storedOrReduxOrgId = reduxOrgId ?? getStoredOrgId();
+  const activeOrg =
+    orgs.find((o) => o.id === storedOrReduxOrgId) ?? orgs[0] ?? null;
+  const effectiveRole =
+    meQuery.data?.role === "SUPER_ADMIN"
+      ? "SUPER_ADMIN"
+      : (activeOrg?.role ?? meQuery.data?.role);
+  const canUseAiBrief =
+    Boolean(projectId) &&
+    (isOrgAdminRole(effectiveRole) || effectiveRole === "PROJECT_MANAGER");
 
   const [draggedTask, setDraggedTask] = useState<Task | null>(null);
   const [dragOverStatus, setDragOverStatus] = useState<TaskStatus | null>(null);
@@ -296,6 +318,15 @@ export function TaskKanbanBoard({
             </Checkbox>
           )}
 
+          {canUseAiBrief && (
+            <Button
+              icon={<ThunderboltOutlined />}
+              onClick={() => setAiModalOpen(true)}
+            >
+              AI Brief-to-Tasks
+            </Button>
+          )}
+
           {showHeaderAction && (
             <Button
               type="primary"
@@ -512,6 +543,14 @@ export function TaskKanbanBoard({
           ) : null}
         </div>
       ) : null}
+
+      {projectId && canUseAiBrief && (
+        <AiBriefToTasksModal
+          open={aiModalOpen}
+          projectId={projectId}
+          onClose={() => setAiModalOpen(false)}
+        />
+      )}
 
       <TaskFormModal
         key={editingTask?.id ?? `new-${createDefaultStatus}`}

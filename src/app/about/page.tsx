@@ -12,24 +12,24 @@ import {
 export const metadata: Metadata = {
   title: "About — OrbitFlow",
   description:
-    "Why OrbitFlow exists: separating internal engineering execution from structured client review and deliverable approvals.",
+    "Learn how OrbitFlow brings team delivery and client review into one workspace.",
 };
 
 const PRINCIPLES = [
   {
-    title: "Explicit Visibility Boundaries",
+    title: "Clear visibility",
     description:
-      "Internal sprint work and client-facing milestones should never share an ambiguous thread. Every item carries an explicit INTERNAL or CLIENT_VISIBLE boundary.",
+      "Keep internal discussion separate from updates that clients can see.",
   },
   {
-    title: "Calm, Flat-Elevated Clarity",
+    title: "Focused work",
     description:
-      "Delivery teams spend hours inside their project tools. We favor crisp 1px borders, tabular numbers, and predictable layout rhythm over visual clutter.",
+      "Bring workspaces, projects, tasks, and deliverables into a consistent flow.",
   },
   {
-    title: "Structured Client Sign-Offs",
+    title: "Structured review",
     description:
-      "Approvals, change requests, and version history belong alongside the work itself—not buried in email threads or chat screenshots.",
+      "Give client approvers a place to review deliverables and request changes.",
   },
 ] as const;
 
@@ -69,7 +69,7 @@ export default function AboutPage() {
               gap: orbitflowSpacing.gutterSm,
             }}
           >
-            <StatusBadge status="INTERNAL" label="OUR MISSION" />
+            <StatusBadge status="ACTIVE" label="ABOUT ORBITFLOW" />
             <h1
               id="about-title"
               style={{
@@ -80,7 +80,7 @@ export default function AboutPage() {
                 color: "var(--of-on-surface)",
               }}
             >
-              Built to separate internal execution from client review.
+              One place for team delivery and client review.
             </h1>
             <p
               style={{
@@ -89,11 +89,10 @@ export default function AboutPage() {
                 color: "var(--of-on-surface-secondary)",
               }}
             >
-              Agencies and product studios usually run two disconnected systems:
-              an internal tracker for engineers and designers, plus email or
-              spreadsheets for client updates. OrbitFlow brings both sides into
-              a single multi-tenant workspace with strict role permissions and
-              clean approval workflows.
+              OrbitFlow helps teams organize projects and tasks while giving
+              clients a dedicated place to review deliverables. Visibility
+              controls keep internal comments separate from client-facing
+              updates.
             </p>
           </section>
 
@@ -113,7 +112,7 @@ export default function AboutPage() {
                 color: "var(--of-on-surface)",
               }}
             >
-              Product Principles
+              What guides the product
             </h2>
 
             <div className="of-grid-3">
@@ -150,6 +149,61 @@ export default function AboutPage() {
             </div>
           </section>
 
+          <section aria-labelledby="about-team-title">
+            <AppCard
+              padding="xl"
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: orbitflowSpacing.gutterSm,
+                backgroundColor: "var(--of-surface-card)",
+              }}
+            >
+              <p
+                style={{
+                  color: "var(--of-primary)",
+                  fontSize: orbitflowTypography.scale.labelSm.fontSize,
+                  fontWeight: orbitflowTypography.scale.labelSm.fontWeight,
+                }}
+              >
+                THE TEAM
+              </p>
+              <h2
+                id="about-team-title"
+                style={{
+                  fontSize: orbitflowTypography.scale.headlineLg.fontSize,
+                  fontWeight: orbitflowTypography.scale.headlineLg.fontWeight,
+                  color: "var(--of-on-surface)",
+                }}
+              >
+                Built by Team Dev Forge
+              </h2>
+              <p
+                style={{
+                  fontSize: orbitflowTypography.scale.bodyMd.fontSize,
+                  lineHeight: orbitflowTypography.scale.bodyMd.lineHeight,
+                  color: "var(--of-on-surface-secondary)",
+                }}
+              >
+                OrbitFlow is our team project for bringing internal project
+                delivery and client review into a clearer workflow. We are
+                shaping the public experience around the same calm visual system
+                used across the product.
+              </p>
+              <Link
+                href="/features"
+                style={{
+                  alignSelf: "flex-start",
+                  color: "var(--of-primary)",
+                  fontSize: orbitflowTypography.scale.bodyMdMedium.fontSize,
+                  fontWeight: orbitflowTypography.scale.bodyMdMedium.fontWeight,
+                }}
+              >
+                Explore the features →
+              </Link>
+            </AppCard>
+          </section>
+
           <AppCard
             padding="lg"
             style={{
@@ -174,7 +228,7 @@ export default function AboutPage() {
                   color: "var(--of-on-surface)",
                 }}
               >
-                Questions or enterprise inquiries?
+                Ready to explore OrbitFlow?
               </h2>
               <p
                 style={{
@@ -182,16 +236,7 @@ export default function AboutPage() {
                   color: "var(--of-on-surface-secondary)",
                 }}
               >
-                Reach our team at{" "}
-                <span
-                  style={{
-                    fontFamily: "var(--font-source-code-pro), monospace",
-                    color: "var(--of-on-surface)",
-                  }}
-                >
-                  hello@orbitflow.app
-                </span>{" "}
-                or start a free workspace today.
+                Explore the features or get started with a workspace.
               </p>
             </div>
 

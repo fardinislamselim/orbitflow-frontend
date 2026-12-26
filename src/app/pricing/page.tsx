@@ -8,7 +8,7 @@ import { orbitflowSpacing, orbitflowTypography } from "@/theme/tokens";
 export const metadata: Metadata = {
   title: "Pricing — OrbitFlow",
   description:
-    "Simple, transparent pricing for OrbitFlow. Start free and upgrade as your internal teams and client portals grow.",
+    "Preview OrbitFlow plan options and compare features. Prices and limits await team confirmation.",
 };
 
 const COMPARISON_ROWS = [
@@ -106,6 +106,18 @@ export default function PricingPage() {
               }}
             >
               Start free and upgrade as your teams and client portals grow.
+            </p>
+            <p
+              role="note"
+              style={{
+                maxWidth: 640,
+                fontSize: orbitflowTypography.scale.labelSm.fontSize,
+                lineHeight: orbitflowTypography.scale.bodyMd.lineHeight,
+                color: "var(--of-on-surface-muted)",
+              }}
+            >
+              Illustrative plan preview: prices, limits, and plan-specific
+              features need team confirmation.
             </p>
           </section>
 

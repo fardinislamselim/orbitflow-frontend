@@ -1,11 +1,19 @@
 import Link from "next/link";
 import { SectionContainer } from "@/components/ui/section-container";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { orbitflowRadius, orbitflowSpacing, orbitflowTypography } from "@/theme/tokens";
-import { PublicNavbarMobile } from "./public-navbar-mobile.client";
+import {
+  orbitflowRadius,
+  orbitflowSpacing,
+  orbitflowTypography,
+} from "@/theme/tokens";
+import {
+  PublicNavbarLink,
+  PublicNavbarMobile,
+} from "./public-navbar-mobile.client";
 
 const NAV_LINKS = [
-  { label: "Features", href: "/#features" },
+  { label: "Home", href: "/" },
+  { label: "Features", href: "/features" },
   { label: "Pricing", href: "/pricing" },
   { label: "About", href: "/about" },
   { label: "Privacy", href: "/privacy" },
@@ -94,18 +102,7 @@ export function PublicNavbar() {
           }}
         >
           {NAV_LINKS.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              style={{
-                fontSize: orbitflowTypography.scale.bodyMdMedium.fontSize,
-                fontWeight: orbitflowTypography.scale.bodyMdMedium.fontWeight,
-                lineHeight: orbitflowTypography.scale.bodyMdMedium.lineHeight,
-                color: "var(--of-on-surface-secondary)",
-              }}
-            >
-              {item.label}
-            </Link>
+            <PublicNavbarLink key={item.href} {...item} />
           ))}
         </nav>
 

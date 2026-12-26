@@ -7,6 +7,7 @@ import { CtaSection } from "@/features/landing/components/cta-section";
 import { FeaturesSection } from "@/features/landing/components/features-section";
 import { HeroSection } from "@/features/landing/components/hero-section";
 import { HowItWorksSection } from "@/features/landing/components/how-it-works-section";
+import { PricingSection } from "@/features/landing/components/pricing-section";
 import { ProblemSolutionSection } from "@/features/landing/components/problem-solution-section";
 import { TrustSecuritySection } from "@/features/landing/components/trust-security-section";
 import { TrustedBySection } from "@/features/landing/components/trusted-by-section";
@@ -53,6 +54,7 @@ export default function HomePage() {
           <HowItWorksSection />
           <CollaborationSection />
           <TrustSecuritySection />
+          <PricingSection />
 
           <CtaSection />
         </SectionContainer>

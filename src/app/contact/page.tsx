@@ -22,7 +22,7 @@ export default function ContactPage() {
     >
       <PublicNavbar />
       <main style={{ flex: 1, paddingBlock: orbitflowSpacing.gutterXl }}>
-        <SectionContainer maxWidth={840}>
+        <SectionContainer>
           <ContactPageContent />
         </SectionContainer>
       </main>

@@ -34,6 +34,7 @@ import {
   LoadingSkeleton,
   StatusBadge,
 } from "@/components/ui";
+import { ProjectWeeklyReportsSection } from "@/features/ai/components/ProjectWeeklyReportsSection";
 import { useActivityLogsQuery } from "@/features/audit-logs/hooks/use-activity-logs";
 import {
   getStoredOrgId,
@@ -398,6 +399,11 @@ export function ProjectOverviewView({ projectId }: ProjectOverviewViewProps) {
             </AppCard>
           </Col>
         </Row>
+
+        <ProjectWeeklyReportsSection
+          projectId={project.id}
+          organizationId={resolvedOrgId}
+        />
 
         <AppCard padding="lg">
           <Flex vertical gap={orbitflowSpacing.gutterMd}>

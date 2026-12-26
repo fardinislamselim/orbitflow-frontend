@@ -17,19 +17,61 @@ export function ProblemSolutionSection() {
       </h2>
 
       <div className="of-grid-2">
-        <AppCard padding="lg">
-          <h3>The Problem</h3>
-          <p>
-            Managing projects across disconnected tools creates confusion,
-            delays, and scattered client feedback.
+        <AppCard
+          padding="lg"
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: orbitflowSpacing.gutterSm,
+          }}
+        >
+          <h3
+            style={{
+              fontSize: orbitflowTypography.scale.titleMd.fontSize,
+              fontWeight: orbitflowTypography.scale.titleMd.fontWeight,
+              color: "var(--of-on-surface)",
+            }}
+          >
+            The Problem
+          </h3>
+          <p
+            style={{
+              fontSize: orbitflowTypography.scale.bodyMd.fontSize,
+              lineHeight: orbitflowTypography.scale.bodyMd.lineHeight,
+              color: "var(--of-on-surface-secondary)",
+            }}
+          >
+            Projects, conversations, and client feedback spread across tools
+            make progress hard to track.
           </p>
         </AppCard>
 
-        <AppCard padding="lg">
-          <h3>The OrbitFlow Solution</h3>
-          <p>
-            Bring projects, tasks, team collaboration, and client approvals
-            together in one organized workspace.
+        <AppCard
+          padding="lg"
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: orbitflowSpacing.gutterSm,
+          }}
+        >
+          <h3
+            style={{
+              fontSize: orbitflowTypography.scale.titleMd.fontSize,
+              fontWeight: orbitflowTypography.scale.titleMd.fontWeight,
+              color: "var(--of-on-surface)",
+            }}
+          >
+            The OrbitFlow Solution
+          </h3>
+          <p
+            style={{
+              fontSize: orbitflowTypography.scale.bodyMd.fontSize,
+              lineHeight: orbitflowTypography.scale.bodyMd.lineHeight,
+              color: "var(--of-on-surface-secondary)",
+            }}
+          >
+            Bring project work and client reviews into one organized workspace
+            with clear visibility for each audience.
           </p>
         </AppCard>
       </div>

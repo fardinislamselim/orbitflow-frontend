@@ -61,34 +61,114 @@ const FEATURE_CARDS = [
   },
 ] as const;
 
-function FeatureIcon({
-  name,
-}: {
-  name: "workspaces" | "kanban" | "shield";
-}) {
+function FeatureIcon({ name }: { name: "workspaces" | "kanban" | "shield" }) {
   if (name === "workspaces") {
     return (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <rect x="3" y="3" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.8" />
-        <rect x="13" y="3" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.8" />
-        <rect x="3" y="13" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.8" />
-        <rect x="13" y="13" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.8" />
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+      >
+        <rect
+          x="3"
+          y="3"
+          width="8"
+          height="8"
+          rx="1.5"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        />
+        <rect
+          x="13"
+          y="3"
+          width="8"
+          height="8"
+          rx="1.5"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        />
+        <rect
+          x="3"
+          y="13"
+          width="8"
+          height="8"
+          rx="1.5"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        />
+        <rect
+          x="13"
+          y="13"
+          width="8"
+          height="8"
+          rx="1.5"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        />
       </svg>
     );
   }
   if (name === "kanban") {
     return (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <rect x="4" y="4" width="4" height="16" rx="1" stroke="currentColor" strokeWidth="1.8" />
-        <rect x="10" y="4" width="4" height="10" rx="1" stroke="currentColor" strokeWidth="1.8" />
-        <rect x="16" y="4" width="4" height="13" rx="1" stroke="currentColor" strokeWidth="1.8" />
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+      >
+        <rect
+          x="4"
+          y="4"
+          width="4"
+          height="16"
+          rx="1"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        />
+        <rect
+          x="10"
+          y="4"
+          width="4"
+          height="10"
+          rx="1"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        />
+        <rect
+          x="16"
+          y="4"
+          width="4"
+          height="13"
+          rx="1"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        />
       </svg>
     );
   }
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M12 3L4 6.5V12C4 16.7 7.4 20.9 12 22C16.6 20.9 20 16.7 20 12V6.5L12 3Z" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M9 12.2L11 14.2L15.2 10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M12 3L4 6.5V12C4 16.7 7.4 20.9 12 22C16.6 20.9 20 16.7 20 12V6.5L12 3Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      />
+      <path
+        d="M9 12.2L11 14.2L15.2 10"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -316,19 +396,81 @@ export default function HomePage() {
                       }}
                     >
                       {row.icon === "approved" ? (
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ color: "var(--of-client-fg)", flexShrink: 0 }}>
-                          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
-                          <path d="M8.5 12.2L10.8 14.5L15.5 9.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          aria-hidden="true"
+                          style={{
+                            color: "var(--of-client-fg)",
+                            flexShrink: 0,
+                          }}
+                        >
+                          <circle
+                            cx="12"
+                            cy="12"
+                            r="9"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                          />
+                          <path
+                            d="M8.5 12.2L10.8 14.5L15.5 9.8"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
                         </svg>
                       ) : row.icon === "review" ? (
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ color: "var(--of-warning-fg)", flexShrink: 0 }}>
-                          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
-                          <path d="M12 7.5V12L15 13.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          aria-hidden="true"
+                          style={{
+                            color: "var(--of-warning-fg)",
+                            flexShrink: 0,
+                          }}
+                        >
+                          <circle
+                            cx="12"
+                            cy="12"
+                            r="9"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                          />
+                          <path
+                            d="M12 7.5V12L15 13.8"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                          />
                         </svg>
                       ) : (
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ color: "var(--of-primary)", flexShrink: 0 }}>
-                          <rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" strokeWidth="1.8" />
-                          <path d="M8 11V8A4 4 0 0 1 16 8V11" stroke="currentColor" strokeWidth="1.8" />
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          aria-hidden="true"
+                          style={{ color: "var(--of-primary)", flexShrink: 0 }}
+                        >
+                          <rect
+                            x="5"
+                            y="11"
+                            width="14"
+                            height="9"
+                            rx="2"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                          />
+                          <path
+                            d="M8 11V8A4 4 0 0 1 16 8V11"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                          />
                         </svg>
                       )}
                       <span
@@ -378,39 +520,37 @@ export default function HomePage() {
           </section>
 
           {/* Problem vs Solution */}
-<section aria-labelledby="problem-solution-title">
-  <h2
-    id="problem-solution-title"
-    style={{
-      textAlign: "center",
-      fontSize: orbitflowTypography.scale.headlineLg.fontSize,
-      color: "var(--of-on-surface)",
-      marginBottom: orbitflowSpacing.gutterLg,
-    }}
-  >
-    Less Chaos. Better Collaboration.
-  </h2>
+          <section aria-labelledby="problem-solution-title">
+            <h2
+              id="problem-solution-title"
+              style={{
+                textAlign: "center",
+                fontSize: orbitflowTypography.scale.headlineLg.fontSize,
+                color: "var(--of-on-surface)",
+                marginBottom: orbitflowSpacing.gutterLg,
+              }}
+            >
+              Less Chaos. Better Collaboration.
+            </h2>
 
-  <div className="of-grid-2">
-    <AppCard padding="lg">
-      <h3>The Problem</h3>
-      <p>
-        Managing projects across disconnected tools
-        creates confusion, delays, and scattered
-        client feedback.
-      </p>
-    </AppCard>
+            <div className="of-grid-2">
+              <AppCard padding="lg">
+                <h3>The Problem</h3>
+                <p>
+                  Managing projects across disconnected tools creates confusion,
+                  delays, and scattered client feedback.
+                </p>
+              </AppCard>
 
-    <AppCard padding="lg">
-      <h3>The OrbitFlow Solution</h3>
-      <p>
-        Bring projects, tasks, team collaboration,
-        and client approvals together in one
-        organized workspace.
-      </p>
-    </AppCard>
-  </div>
-</section>
+              <AppCard padding="lg">
+                <h3>The OrbitFlow Solution</h3>
+                <p>
+                  Bring projects, tasks, team collaboration, and client
+                  approvals together in one organized workspace.
+                </p>
+              </AppCard>
+            </div>
+          </section>
 
           {/* Features Grid */}
           <section
@@ -472,58 +612,58 @@ export default function HomePage() {
               </AppCard>
             ))}
           </section>
-{/* How It Works */}
-<section aria-labelledby="how-it-works-title">
-  <h2
-    id="how-it-works-title"
-    style={{
-      textAlign: "center",
-      fontSize: orbitflowTypography.scale.headlineLg.fontSize,
-      color: "var(--of-on-surface)",
-      marginBottom: orbitflowSpacing.gutterLg,
-    }}
-  >
-    How OrbitFlow Works
-  </h2>
+          {/* How It Works */}
+          <section aria-labelledby="how-it-works-title">
+            <h2
+              id="how-it-works-title"
+              style={{
+                textAlign: "center",
+                fontSize: orbitflowTypography.scale.headlineLg.fontSize,
+                color: "var(--of-on-surface)",
+                marginBottom: orbitflowSpacing.gutterLg,
+              }}
+            >
+              How OrbitFlow Works
+            </h2>
 
-  <div className="of-grid-2">
-    {[
-      {
-        step: "01",
-        title: "Create Organization",
-        description: "Set up your organization and workspace.",
-      },
-      {
-        step: "02",
-        title: "Invite Your Team",
-        description: "Add team members and clients.",
-      },
-      {
-        step: "03",
-        title: "Manage Projects",
-        description: "Organize tasks and track progress.",
-      },
-      {
-        step: "04",
-        title: "Get Client Approval",
-        description: "Share deliverables and collect feedback.",
-      },
-    ].map((item) => (
-      <AppCard key={item.step} padding="lg">
-        <span
-          style={{
-            color: "var(--of-primary)",
-            fontWeight: 600,
-          }}
-        >
-          STEP {item.step}
-        </span>
-        <h3>{item.title}</h3>
-        <p>{item.description}</p>
-      </AppCard>
-    ))}
-  </div>
-</section>
+            <div className="of-grid-2">
+              {[
+                {
+                  step: "01",
+                  title: "Create Organization",
+                  description: "Set up your organization and workspace.",
+                },
+                {
+                  step: "02",
+                  title: "Invite Your Team",
+                  description: "Add team members and clients.",
+                },
+                {
+                  step: "03",
+                  title: "Manage Projects",
+                  description: "Organize tasks and track progress.",
+                },
+                {
+                  step: "04",
+                  title: "Get Client Approval",
+                  description: "Share deliverables and collect feedback.",
+                },
+              ].map((item) => (
+                <AppCard key={item.step} padding="lg">
+                  <span
+                    style={{
+                      color: "var(--of-primary)",
+                      fontWeight: 600,
+                    }}
+                  >
+                    STEP {item.step}
+                  </span>
+                  <h3>{item.title}</h3>
+                  <p>{item.description}</p>
+                </AppCard>
+              ))}
+            </div>
+          </section>
           {/* Trust & Security Strip */}
           <section id="security" aria-label="Trust and Security">
             <AppCard padding="lg" className="of-grid-2">
@@ -548,11 +688,39 @@ export default function HomePage() {
                     flexShrink: 0,
                   }}
                 >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <circle cx="9" cy="8" r="3.5" stroke="currentColor" strokeWidth="1.8" />
-                    <path d="M3.5 19C3.5 16.2 6 14.5 9 14.5C12 14.5 14.5 16.2 14.5 19" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                    <circle cx="16.5" cy="9.5" r="2.5" stroke="currentColor" strokeWidth="1.8" />
-                    <path d="M16.5 14.5C18.8 14.5 20.5 15.9 20.5 18.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <circle
+                      cx="9"
+                      cy="8"
+                      r="3.5"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                    />
+                    <path
+                      d="M3.5 19C3.5 16.2 6 14.5 9 14.5C12 14.5 14.5 16.2 14.5 19"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                    />
+                    <circle
+                      cx="16.5"
+                      cy="9.5"
+                      r="2.5"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                    />
+                    <path
+                      d="M16.5 14.5C18.8 14.5 20.5 15.9 20.5 18.2"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                    />
                   </svg>
                 </div>
                 <div
@@ -573,7 +741,8 @@ export default function HomePage() {
                     <h3
                       style={{
                         fontSize: orbitflowTypography.scale.titleMd.fontSize,
-                        fontWeight: orbitflowTypography.scale.titleMd.fontWeight,
+                        fontWeight:
+                          orbitflowTypography.scale.titleMd.fontWeight,
                         color: "var(--of-on-surface)",
                       }}
                     >
@@ -618,9 +787,25 @@ export default function HomePage() {
                     flexShrink: 0,
                   }}
                 >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M2.5 12C4.8 7.8 8.2 6 12 6C15.8 6 19.2 7.8 21.5 12C19.2 16.2 15.8 18 12 18C8.2 18 4.8 16.2 2.5 12Z" stroke="currentColor" strokeWidth="1.8" />
-                    <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.8" />
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M2.5 12C4.8 7.8 8.2 6 12 6C15.8 6 19.2 7.8 21.5 12C19.2 16.2 15.8 18 12 18C8.2 18 4.8 16.2 2.5 12Z"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                    />
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="3"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                    />
                   </svg>
                 </div>
                 <div
@@ -641,7 +826,8 @@ export default function HomePage() {
                     <h3
                       style={{
                         fontSize: orbitflowTypography.scale.titleMd.fontSize,
-                        fontWeight: orbitflowTypography.scale.titleMd.fontWeight,
+                        fontWeight:
+                          orbitflowTypography.scale.titleMd.fontWeight,
                         color: "var(--of-on-surface)",
                       }}
                     >

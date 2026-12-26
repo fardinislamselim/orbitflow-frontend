@@ -8,6 +8,7 @@ import { HeroSection } from "@/features/landing/components/hero-section";
 import { HowItWorksSection } from "@/features/landing/components/how-it-works-section";
 import { ProblemSolutionSection } from "@/features/landing/components/problem-solution-section";
 import { TrustSecuritySection } from "@/features/landing/components/trust-security-section";
+import { TrustedBySection } from "@/features/landing/components/trusted-by-section";
 import { orbitflowSpacing } from "@/theme/tokens";
 
 export const metadata: Metadata = {
@@ -42,6 +43,8 @@ export default function HomePage() {
           }}
         >
           <HeroSection />
+
+          <TrustedBySection />
 
           <ProblemSolutionSection />
 

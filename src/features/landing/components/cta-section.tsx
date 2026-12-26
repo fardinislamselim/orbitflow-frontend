@@ -45,7 +45,7 @@ export function CtaSection() {
             color: "var(--of-on-surface-muted)",
           }}
         >
-          Set up your organization workspace in under two minutes.
+          Bring your team and client work into a more organized flow.
         </p>
       </div>
 
@@ -63,7 +63,7 @@ export function CtaSection() {
           fontWeight: orbitflowTypography.scale.bodyMdMedium.fontWeight,
         }}
       >
-        Start Free Workspace
+        Get Started
       </Link>
     </section>
   );

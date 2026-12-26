@@ -20,6 +20,7 @@ const FOOTER_COLUMNS = [
     heading: "Company",
     links: [
       { label: "About", href: "/about" },
+      { label: "Contact", href: "/contact" },
       { label: "Log In", href: "/login" },
       { label: "Get Started", href: "/register" },
     ],

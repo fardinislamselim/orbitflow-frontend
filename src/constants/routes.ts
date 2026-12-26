@@ -3,6 +3,7 @@ export const PUBLIC_ROUTES = [
   "/pricing",
   "/about",
   "/features",
+  "/contact",
   "/privacy",
   "/unauthorized",
 ] as const;

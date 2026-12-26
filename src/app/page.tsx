@@ -9,6 +9,7 @@ import { HeroSection } from "@/features/landing/components/hero-section";
 import { HowItWorksSection } from "@/features/landing/components/how-it-works-section";
 import { PricingSection } from "@/features/landing/components/pricing-section";
 import { ProblemSolutionSection } from "@/features/landing/components/problem-solution-section";
+import { TestimonialsSection } from "@/features/landing/components/testimonials-section";
 import { TrustSecuritySection } from "@/features/landing/components/trust-security-section";
 import { TrustedBySection } from "@/features/landing/components/trusted-by-section";
 import { orbitflowSpacing } from "@/theme/tokens";
@@ -55,6 +56,7 @@ export default function HomePage() {
           <CollaborationSection />
           <TrustSecuritySection />
           <PricingSection />
+          <TestimonialsSection />
 
           <CtaSection />
         </SectionContainer>

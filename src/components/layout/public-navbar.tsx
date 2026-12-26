@@ -7,9 +7,13 @@ import {
   orbitflowTypography,
 } from "@/theme/tokens";
 import { PublicNavbarAuthActions } from "./public-navbar-auth.client";
-import { PublicNavbarMobile } from "./public-navbar-mobile.client";
+import {
+  PublicNavbarLink,
+  PublicNavbarMobile,
+} from "./public-navbar-mobile.client";
 
 const NAV_LINKS = [
+  { label: "Home", href: "/" },
   { label: "Features", href: "/features" },
   { label: "Pricing", href: "/pricing" },
   { label: "About", href: "/about" },
@@ -99,18 +103,7 @@ export function PublicNavbar() {
           }}
         >
           {NAV_LINKS.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              style={{
-                fontSize: orbitflowTypography.scale.bodyMdMedium.fontSize,
-                fontWeight: orbitflowTypography.scale.bodyMdMedium.fontWeight,
-                lineHeight: orbitflowTypography.scale.bodyMdMedium.lineHeight,
-                color: "var(--of-on-surface-secondary)",
-              }}
-            >
-              {item.label}
-            </Link>
+            <PublicNavbarLink key={item.href} {...item} />
           ))}
         </nav>
 

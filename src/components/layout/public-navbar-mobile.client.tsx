@@ -8,7 +8,7 @@ import {
 } from "@ant-design/icons";
 import { Button, Drawer, Skeleton, Space } from "antd";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { UserAvatar } from "@/components/ui";
 import { AppButton } from "@/components/ui/app-button";
@@ -21,11 +21,55 @@ import {
   resetUiState,
   useAppDispatch,
 } from "@/store";
-import { orbitflowRadius, orbitflowSpacing, orbitflowTypography } from "@/theme/tokens";
+import {
+  orbitflowRadius,
+  orbitflowSpacing,
+  orbitflowTypography,
+} from "@/theme/tokens";
 
-interface NavLinkItem {
+export interface NavLinkItem {
   label: string;
   href: string;
+}
+
+interface PublicNavbarLinkProps extends NavLinkItem {
+  mobile?: boolean;
+  onClick?: () => void;
+}
+
+export function PublicNavbarLink({
+  label,
+  href,
+  mobile = false,
+  onClick,
+}: PublicNavbarLinkProps) {
+  const pathname = usePathname();
+  const isActive = pathname === href;
+
+  return (
+    <Link
+      href={href}
+      onClick={onClick}
+      aria-current={isActive ? "page" : undefined}
+      style={{
+        display: mobile ? "block" : "inline-flex",
+        alignItems: "center",
+        padding: mobile ? "8px 10px" : "6px 10px",
+        borderRadius: orbitflowRadius.sm,
+        fontSize: orbitflowTypography.scale.bodyMdMedium.fontSize,
+        fontWeight: orbitflowTypography.scale.bodyMdMedium.fontWeight,
+        lineHeight: orbitflowTypography.scale.bodyMdMedium.lineHeight,
+        color: isActive
+          ? "var(--of-on-primary)"
+          : mobile
+            ? "var(--of-on-surface)"
+            : "var(--of-on-surface-secondary)",
+        backgroundColor: isActive ? "var(--of-primary)" : "transparent",
+      }}
+    >
+      {label}
+    </Link>
+  );
 }
 
 interface PublicNavbarMobileProps {
@@ -94,20 +138,12 @@ export function PublicNavbarMobile({ links }: PublicNavbarMobileProps) {
           style={{ width: "100%" }}
         >
           {links.map((item) => (
-            <Link
+            <PublicNavbarLink
               key={item.href}
-              href={item.href}
+              {...item}
+              mobile
               onClick={() => setOpen(false)}
-              style={{
-                display: "block",
-                paddingBlock: orbitflowSpacing.gutterXs,
-                fontSize: orbitflowTypography.scale.bodyMdMedium.fontSize,
-                fontWeight: orbitflowTypography.scale.bodyMdMedium.fontWeight,
-                color: "var(--of-on-surface)",
-              }}
-            >
-              {item.label}
-            </Link>
+            />
           ))}
           <div
             style={{

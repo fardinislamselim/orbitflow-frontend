@@ -1,36 +1,91 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# OrbitFlow Frontend
 
-## Getting Started
+OrbitFlow is a multi-tenant project delivery platform for teams that need to
+coordinate internal work and client-facing updates in one workspace. This
+repository contains the web frontend.
 
-First, run the development server:
+## What OrbitFlow does
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
+- Separates private team work from client-visible projects and deliverables.
+- Organizes work with project boards, timelines, and task management.
+- Supports client approvals and tracked deliverable versions.
+- Provides organization and workspace roles, audit history, and notifications.
+- Includes analytics, time tracking, and billing views.
+
+## Tech stack
+
+- [Next.js 16](https://nextjs.org/) with the App Router
+- [React 19](https://react.dev/) and TypeScript
+- [Ant Design](https://ant.design/) for UI components
+- Redux Toolkit and TanStack Query for client and server state
+- Zod for schema validation
+- Biome for linting and formatting
+
+## Getting started
+
+### Requirements
+
+- Node.js 20.9 or later
+- pnpm 12.29.0 (the version declared in `package.json`)
+- A running OrbitFlow API service for authenticated and data-backed features
+
+### Install and run
+
+```powershell
+pnpm install
+
+# Copy the example only when you don't already have a local .env file.
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Configure the local `.env` for your API and authentication setup. Common
+variables used by the frontend include:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_API_URL` | Base URL for the REST API; defaults to `http://localhost:5000/api/v1`. |
+| `NEXT_PUBLIC_SOCKET_URL` | Socket.IO server URL; defaults to `http://localhost:5000`. |
+| `NEXT_PUBLIC_SITE_URL` | Public site origin used for sitemap and robots metadata. |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Google OAuth client ID, if Google sign-in is enabled. |
+| `JWT_ACCESS_SECRET` | Server-side access-token verification secret. |
+| `JWT_REFRESH_SECRET` | Server-side refresh-token verification secret. |
 
-## Learn More
+Keep real credentials in your local `.env` file or deployment secret store.
+Never commit secrets.
 
-To learn more about Next.js, take a look at the following resources:
+## Useful commands
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Command | Description |
+| --- | --- |
+| `pnpm dev` | Start the development server. |
+| `pnpm build` | Create a production build. |
+| `pnpm start` | Serve the production build. |
+| `pnpm lint` | Check the codebase with Biome. |
+| `pnpm format` | Format the codebase with Biome. |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Main routes
 
-## Deploy on Vercel
+- **Public:** `/`, `/features`, `/pricing`, `/about`, `/privacy`
+- **Authentication:** `/login`, `/register`, `/forgot-password`,
+  `/reset-password`, `/verify-email`, `/verify-reset-otp`, `/accept-invitation`
+- **Workspace:** `/dashboard`, `/my-work`, `/projects`, `/workspaces`,
+  `/deliverables`, `/notifications`, `/settings`
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Project structure
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```text
+src/
+├── app/          # App Router pages and route metadata
+├── components/   # Shared UI, layout, and provider components
+├── features/     # Feature areas such as auth, projects, tasks, and billing
+├── lib/          # API clients and shared utilities
+├── store/        # Redux store and UI state
+└── theme/        # Design tokens and theme configuration
+```
+
+Feature-specific UI and data access live together under `src/features`. Shared
+navigation and other reusable interface pieces live under `src/components`.

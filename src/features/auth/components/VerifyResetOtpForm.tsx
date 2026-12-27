@@ -12,7 +12,6 @@ import { orbitflowRadius, orbitflowSpacing } from "@/theme/tokens";
 import {
   getResetPasswordEmail,
   persistResetPasswordEmail,
-  persistResetPasswordToken,
 } from "../api/auth.api";
 import { useVerifyResetOtpMutation } from "../hooks/use-auth";
 import {
@@ -109,32 +108,31 @@ export function VerifyResetOtpForm({ email }: VerifyResetOtpFormProps) {
 
       setServerError(null);
       try {
-        const res = await verifyResetOtpMutation.mutateAsync({
+        await verifyResetOtpMutation.mutateAsync({
           email: resolvedEmail,
           otp: value.otp,
         });
-        const resetToken = res?.data?.resetToken;
-        if (!resetToken) {
-          setServerError(
-            "Reset verification token missing. Please request a new OTP.",
-          );
-          return;
-        }
         persistResetPasswordEmail(resolvedEmail);
-        persistResetPasswordToken(resetToken);
         message.success("OTP verified. Please set your new password.");
         router.push(
           `/reset-password?email=${encodeURIComponent(resolvedEmail)}`,
         );
       } catch (error) {
-        setServerError(parseApiError(error).message);
+        const errorMessage = parseApiError(error).message;
+        setServerError(errorMessage);
+        if (
+          errorMessage ===
+          "Password reset session has expired. Please request a new OTP."
+        ) {
+          setSecondsLeft(0);
+        }
       }
     },
   });
 
   const subtitle = resolvedEmail
-    ? `We sent a 6-digit OTP to ${resolvedEmail}. Please verify within 10 minutes.`
-    : "We sent a 6-digit OTP to your email address. Please verify within 10 minutes.";
+    ? `We sent a 6-digit OTP to ${resolvedEmail}. Please verify within 5 minutes.`
+    : "We sent a 6-digit OTP to your email address. Please verify within 5 minutes.";
 
   return (
     <AuthCardLayout

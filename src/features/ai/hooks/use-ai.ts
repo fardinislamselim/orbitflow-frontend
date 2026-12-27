@@ -52,6 +52,7 @@ export function useAiUsageQuery(orgId?: string | null, enabled = true) {
       return res.data;
     },
     enabled: Boolean(orgId) && enabled,
+    retry: false,
   });
 }
 

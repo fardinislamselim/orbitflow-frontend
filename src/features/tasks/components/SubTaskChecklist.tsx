@@ -34,9 +34,14 @@ const { Text } = Typography;
 interface SubTaskChecklistProps {
   taskId: string;
   subtasks: SubTask[];
+  canManage?: boolean;
 }
 
-export function SubTaskChecklist({ taskId, subtasks }: SubTaskChecklistProps) {
+export function SubTaskChecklist({
+  taskId,
+  subtasks,
+  canManage = true,
+}: SubTaskChecklistProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState("");
 
@@ -157,6 +162,7 @@ export function SubTaskChecklist({ taskId, subtasks }: SubTaskChecklistProps) {
                 >
                   <Checkbox
                     checked={subtask.isCompleted}
+                    disabled={!canManage}
                     onChange={() => toggleSubTaskMutation.mutate(subtask.id)}
                   />
                   {isEditing ? (
@@ -185,7 +191,7 @@ export function SubTaskChecklist({ taskId, subtasks }: SubTaskChecklistProps) {
                   )}
                 </div>
 
-                <Space size={4}>
+                {canManage && <Space size={4}>
                   {subtask.assignee && (
                     <AssigneeAvatar user={subtask.assignee} size={20} />
                   )}
@@ -242,14 +248,14 @@ export function SubTaskChecklist({ taskId, subtasks }: SubTaskChecklistProps) {
                       </Popconfirm>
                     </>
                   )}
-                </Space>
+                </Space>}
               </div>
             );
           })
         )}
       </div>
 
-      <form
+      {canManage && <form
         onSubmit={(event) => {
           event.preventDefault();
           event.stopPropagation();
@@ -277,7 +283,7 @@ export function SubTaskChecklist({ taskId, subtasks }: SubTaskChecklistProps) {
         >
           Add
         </Button>
-      </form>
+      </form>}
     </div>
   );
 }

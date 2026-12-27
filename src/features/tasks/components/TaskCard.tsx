@@ -31,7 +31,7 @@ export function TaskCard({ task, onSelect, onDragStart }: TaskCardProps) {
   return (
     <button
       type="button"
-      draggable
+      draggable={Boolean(onDragStart)}
       onClick={() => onSelect(task.id)}
       onDragStart={(event) => onDragStart?.(event, task)}
       style={{

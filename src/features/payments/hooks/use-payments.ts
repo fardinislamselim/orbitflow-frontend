@@ -19,6 +19,7 @@ export function useBillingHistoryQuery(params?: {
   return useQuery({
     queryKey: [...queryKeys.payments.all, "history", params] as const,
     queryFn: () => paymentsApi.getBillingHistory(params),
+    retry: false,
   });
 }
 

@@ -93,6 +93,7 @@ export function TaskKanbanBoard({
   const canUseAiBrief =
     Boolean(projectId) &&
     (isOrgAdminRole(effectiveRole) || effectiveRole === "PROJECT_MANAGER");
+  const isTeamMember = effectiveRole === "TEAM_MEMBER";
 
   const [draggedTask, setDraggedTask] = useState<Task | null>(null);
   const [dragOverStatus, setDragOverStatus] = useState<TaskStatus | null>(null);
@@ -176,6 +177,15 @@ export function TaskKanbanBoard({
   };
 
   const handleDragStart = (event: DragEvent<HTMLButtonElement>, task: Task) => {
+    if (
+      isTeamMember &&
+      (task.assigneeId !== currentUserId ||
+        (task.status !== "IN_PROGRESS" &&
+          task.status !== "INTERNAL_REVIEW"))
+    ) {
+      event.preventDefault();
+      return;
+    }
     event.dataTransfer.setData("text/plain", task.id);
     event.dataTransfer.effectAllowed = "move";
     setDraggedTask(task);
@@ -200,6 +210,15 @@ export function TaskKanbanBoard({
     setDragOverStatus(null);
 
     if (!draggedTask) return;
+    if (
+      isTeamMember &&
+      (draggedTask.assigneeId !== currentUserId ||
+        (targetStatus !== "INTERNAL_REVIEW" &&
+          targetStatus !== "CLIENT_REVIEW"))
+    ) {
+      setDraggedTask(null);
+      return;
+    }
     if (draggedTask.status === targetStatus) {
       setDraggedTask(null);
       return;
@@ -495,7 +514,7 @@ export function TaskKanbanBoard({
                         key={task.id}
                         task={task}
                         onSelect={setSelectedTaskId}
-                        onDragStart={handleDragStart}
+                        onDragStart={isTeamMember ? undefined : handleDragStart}
                       />
                     ))
                   )}

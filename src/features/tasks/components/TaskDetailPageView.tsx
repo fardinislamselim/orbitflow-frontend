@@ -5,6 +5,10 @@ import { Flex, Select, Space, Typography } from "antd";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useMe } from "@/features/auth/hooks/use-auth";
+import { getStoredOrgId } from "@/features/organizations/api/organizations.api";
+import { useMyOrganizationsQuery } from "@/features/organizations/hooks/use-organizations";
+import { selectActiveOrgId, useAppSelector } from "@/store";
 import {
   AppButton,
   AppCard,
@@ -51,6 +55,18 @@ export function TaskDetailPageView({
 }: TaskDetailPageViewProps) {
   const router = useRouter();
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const reduxOrgId = useAppSelector(selectActiveOrgId);
+  const meQuery = useMe();
+  const orgsQuery = useMyOrganizationsQuery();
+  const activeOrgId = reduxOrgId ?? getStoredOrgId();
+  const activeOrg = (orgsQuery.data ?? []).find(
+    (organization) => organization.id === activeOrgId,
+  );
+  const effectiveRole =
+    meQuery.data?.role === "SUPER_ADMIN"
+      ? "SUPER_ADMIN"
+      : (activeOrg?.role ?? meQuery.data?.role);
+  const isTeamMember = effectiveRole === "TEAM_MEMBER";
 
   const taskQuery = useTaskDetail(taskId);
   const updateTaskMutation = useUpdateTask();
@@ -103,7 +119,7 @@ export function TaskDetailPageView({
         }
         title={task.title}
         subtitle={`TASK-${task.id.slice(0, 6).toUpperCase()}`}
-        actions={
+        actions={!isTeamMember ? (
           <AppButton
             variant="destructive"
             icon={<DeleteOutlined />}
@@ -111,7 +127,7 @@ export function TaskDetailPageView({
           >
             Delete Task
           </AppButton>
-        }
+        ) : undefined}
       />
 
       <div className="of-grid-2">
@@ -138,7 +154,11 @@ export function TaskDetailPageView({
             </Flex>
           </AppCard>
 
-          <SubTaskChecklist taskId={task.id} subtasks={task.subtasks ?? []} />
+          <SubTaskChecklist
+            taskId={task.id}
+            subtasks={task.subtasks ?? []}
+            canManage={!isTeamMember}
+          />
 
           <TaskCommentsSection taskId={task.id} projectId={task.projectId} />
 
@@ -159,6 +179,9 @@ export function TaskDetailPageView({
                 value={task.status}
                 style={{ width: 180 }}
                 loading={moveTaskMutation.isPending}
+                disabled={
+                  isTeamMember && task.assigneeId !== meQuery.data?.id
+                }
                 onChange={(nextStatus: TaskStatus) =>
                   void moveTaskMutation.mutateAsync({
                     taskId: task.id,
@@ -169,14 +192,19 @@ export function TaskDetailPageView({
                     },
                   })
                 }
-                options={TASK_STATUS_COLUMNS.map((col) => ({
+                options={TASK_STATUS_COLUMNS.filter((col) =>
+                  isTeamMember
+                    ? col.status === "INTERNAL_REVIEW" ||
+                      col.status === "CLIENT_REVIEW"
+                    : true,
+                ).map((col) => ({
                   label: col.label,
                   value: col.status,
                 }))}
               />
             </Flex>
 
-            <Flex justify="space-between" align="center">
+            {!isTeamMember && <Flex justify="space-between" align="center">
               <Text style={{ color: "var(--of-on-surface-muted)" }}>
                 Priority
               </Text>
@@ -192,7 +220,7 @@ export function TaskDetailPageView({
                 }
                 options={TASK_PRIORITIES.map((p) => ({ label: p, value: p }))}
               />
-            </Flex>
+            </Flex>}
 
             <Flex justify="space-between" align="center">
               <Text style={{ color: "var(--of-on-surface-muted)" }}>

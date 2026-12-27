@@ -19,6 +19,10 @@ import {
   Typography,
 } from "antd";
 import type { ReactNode } from "react";
+import { useMe } from "@/features/auth/hooks/use-auth";
+import { getStoredOrgId } from "@/features/organizations/api/organizations.api";
+import { useMyOrganizationsQuery } from "@/features/organizations/hooks/use-organizations";
+import { selectActiveOrgId, useAppSelector } from "@/store";
 import {
   orbitflowColors,
   orbitflowRadius,
@@ -77,6 +81,18 @@ export function TaskDetailDrawer({
   attachmentsSlot,
 }: TaskDetailDrawerProps) {
   const { message, modal } = App.useApp();
+  const reduxOrgId = useAppSelector(selectActiveOrgId);
+  const meQuery = useMe();
+  const orgsQuery = useMyOrganizationsQuery();
+  const activeOrgId = reduxOrgId ?? getStoredOrgId();
+  const activeOrg = (orgsQuery.data ?? []).find(
+    (organization) => organization.id === activeOrgId,
+  );
+  const effectiveRole =
+    meQuery.data?.role === "SUPER_ADMIN"
+      ? "SUPER_ADMIN"
+      : (activeOrg?.role ?? meQuery.data?.role);
+  const isTeamMember = effectiveRole === "TEAM_MEMBER";
   const {
     data: task,
     isLoading,
@@ -169,7 +185,7 @@ export function TaskDetailDrawer({
             >
               Copy Link
             </Button>
-            {onEditTask && (
+            {onEditTask && !isTeamMember && (
               <Button
                 size="small"
                 icon={<EditOutlined />}
@@ -178,14 +194,14 @@ export function TaskDetailDrawer({
                 Edit
               </Button>
             )}
-            <Button
+            {!isTeamMember && <Button
               size="small"
               danger
               icon={<DeleteOutlined />}
               loading={deleteTaskMutation.isPending}
               onClick={handleDelete}
               aria-label="Delete task"
-            />
+            />}
           </Space>
         ) : null
       }
@@ -269,7 +285,11 @@ export function TaskDetailDrawer({
               </Paragraph>
             </div>
 
-            <SubTaskChecklist taskId={task.id} subtasks={task.subtasks ?? []} />
+            <SubTaskChecklist
+              taskId={task.id}
+              subtasks={task.subtasks ?? []}
+              canManage={!isTeamMember}
+            />
 
             {commentsSlot ? (
               commentsSlot(task)
@@ -305,6 +325,9 @@ export function TaskDetailDrawer({
               <Select<TaskStatus>
                 value={task.status}
                 loading={moveTaskMutation.isPending}
+                disabled={
+                  isTeamMember && task.assigneeId !== meQuery.data?.id
+                }
                 onChange={(nextStatus) =>
                   moveTaskMutation.mutate({
                     taskId: task.id,
@@ -315,14 +338,19 @@ export function TaskDetailDrawer({
                     },
                   })
                 }
-                options={TASK_STATUS_COLUMNS.map((col) => ({
+                options={TASK_STATUS_COLUMNS.filter((col) =>
+                  isTeamMember
+                    ? col.status === "INTERNAL_REVIEW" ||
+                      col.status === "CLIENT_REVIEW"
+                    : true,
+                ).map((col) => ({
                   value: col.status,
                   label: col.label,
                 }))}
               />
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            {!isTeamMember && <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <Text style={{ fontSize: 12, color: colors.onSurfaceMuted }}>
                 Priority
               </Text>
@@ -343,9 +371,9 @@ export function TaskDetailDrawer({
                   label: priority,
                 }))}
               />
-            </div>
+            </div>}
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            {!isTeamMember && <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <Text style={{ fontSize: 12, color: colors.onSurfaceMuted }}>
                 Assignee
               </Text>
@@ -374,7 +402,7 @@ export function TaskDetailDrawer({
                   </Text>
                 </div>
               )}
-            </div>
+            </div>}
 
             <div
               style={{

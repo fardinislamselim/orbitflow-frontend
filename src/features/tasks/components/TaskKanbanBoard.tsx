@@ -26,7 +26,12 @@ import {
   orbitflowRadius,
   orbitflowSpacing,
 } from "@/theme/tokens";
-import { useMoveTask, useProjectTasks, useTasks } from "../hooks";
+import {
+  useMoveTask,
+  useProjectMembersForMention,
+  useProjectTasks,
+  useTasks,
+} from "../hooks";
 import {
   TASK_PRIORITIES,
   TASK_STATUS_COLUMNS,
@@ -128,12 +133,18 @@ export function TaskKanbanBoard({
   const moveTaskMutation = useMoveTask();
 
   const tasks = activeQuery.data?.data ?? [];
+
   const meta = activeQuery.data?.meta;
+  const projectMembersQuery = useProjectMembersForMention(projectId);
+
 
   const derivedAssignees = useMemo(() => {
     const map = new Map<string, TaskUserSummary>();
     for (const member of availableAssignees) {
       map.set(member.id, member);
+    }
+    for (const member of projectMembersQuery.data ?? []) {
+      map.set(member.user.id, member.user);
     }
     for (const task of tasks) {
       if (task.assignee) {
@@ -141,7 +152,7 @@ export function TaskKanbanBoard({
       }
     }
     return Array.from(map.values());
-  }, [availableAssignees, tasks]);
+  }, [availableAssignees, projectMembersQuery.data, tasks]);
 
   const tasksByStatus = useMemo(() => {
     const grouped: Record<TaskStatus, Task[]> = {

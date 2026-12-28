@@ -12,7 +12,9 @@ const optionalUuidSchema = z
   .trim()
   .refine((val) => val === "" || uuidRegex.test(val), {
     message: "Must be a valid UUID",
-  });
+  })
+  .optional()
+  .transform((val) => (val && val.length > 0 ? val : undefined));
 
 const optionalDateStringSchema = z
   .string()

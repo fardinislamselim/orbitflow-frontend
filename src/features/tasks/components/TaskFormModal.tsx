@@ -2,7 +2,11 @@
 
 import { useForm } from "@tanstack/react-form";
 import { Button, Input, Modal, Select, Space, Typography } from "antd";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
+import { getStoredOrgId } from "@/features/organizations/api/organizations.api";
+import { useOrganizationDetailQuery } from "@/features/organizations/hooks/use-organizations";
+import { useProjectDetailQuery } from "@/features/projects/hooks/use-projects";
+import { selectActiveOrgId, useAppSelector } from "@/store";
 import { orbitflowColors, orbitflowSpacing } from "@/theme/tokens";
 import { useCreateTask, useUpdateTask } from "../hooks";
 import {
@@ -65,6 +69,48 @@ export function TaskFormModal({
   const isEditing = Boolean(editingTask);
   const createTaskMutation = useCreateTask();
   const updateTaskMutation = useUpdateTask();
+  const reduxOrgId = useAppSelector(selectActiveOrgId);
+  const resolvedOrgId = reduxOrgId ?? getStoredOrgId();
+  const targetProjectId = editingTask?.projectId ?? projectId ?? "";
+
+  const shouldFetchMembers = open && availableAssignees.length === 0;
+  const projectDetailQuery = useProjectDetailQuery(
+    shouldFetchMembers && targetProjectId ? resolvedOrgId : null,
+    targetProjectId,
+  );
+  const orgDetailQuery = useOrganizationDetailQuery(
+    shouldFetchMembers && !targetProjectId ? resolvedOrgId : null,
+  );
+
+  const resolvedAssignees = useMemo<TaskUserSummary[]>(() => {
+    if (availableAssignees.length > 0) {
+      return availableAssignees;
+    }
+
+    const projectMembers = projectDetailQuery.data?.members ?? [];
+    if (projectMembers.length > 0) {
+      return projectMembers.map((m) => ({
+        id: m.user.id,
+        name: m.user.name,
+        email: m.user.email,
+        avatar: m.user.avatar ?? null,
+      }));
+    }
+
+    const orgMembers = orgDetailQuery.data?.members ?? [];
+    return orgMembers
+      .filter((m) => m.status === "ACTIVE")
+      .map((m) => ({
+        id: m.userId ?? m.user.id,
+        name: m.user.name,
+        email: m.user.email,
+        avatar: m.user.avatar ?? null,
+      }));
+  }, [
+    availableAssignees,
+    projectDetailQuery.data?.members,
+    orgDetailQuery.data?.members,
+  ]);
 
   const form = useForm({
     defaultValues: {
@@ -124,7 +170,7 @@ export function TaskFormModal({
         description: parsed.description || undefined,
         status: parsed.status,
         priority: parsed.priority,
-        assigneeId: parsed.assigneeId || null,
+        assigneeId: parsed.assigneeId || undefined,
         startDate: parsed.startDate
           ? new Date(parsed.startDate).toISOString()
           : null,
@@ -341,26 +387,22 @@ export function TaskFormModal({
           {(field) => (
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <Text style={{ fontSize: 13, fontWeight: 500 }}>Assignee</Text>
-              {availableAssignees.length > 0 ? (
-                <Select
-                  allowClear
-                  placeholder="Select team member"
-                  value={field.state.value || undefined}
-                  onChange={(val) => field.handleChange(val ?? "")}
-                  options={availableAssignees.map((user) => ({
+              <Select<string>
+                showSearch
+                optionFilterProp="label"
+                placeholder="Unassigned"
+                value={field.state.value || ""}
+                onChange={(val) => field.handleChange(val ?? "")}
+                options={[
+                  { value: "", label: "Unassigned" },
+                  ...resolvedAssignees.map((user) => ({
                     value: user.id,
-                    label: `${user.name} (${user.email})`,
-                  }))}
-                />
-              ) : (
-                <Select
-                  allowClear
-                  placeholder="No assignee"
-                  value={field.state.value || undefined}
-                  onChange={(val) => field.handleChange(val ?? "")}
-                  options={[]}
-                />
-              )}
+                    label: user.email
+                      ? `${user.name} (${user.email})`
+                      : user.name,
+                  })),
+                ]}
+              />
             </div>
           )}
         </form.Field>

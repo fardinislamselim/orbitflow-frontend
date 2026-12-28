@@ -9,7 +9,6 @@ import { useEffect, useState } from "react";
 import { AppButton } from "@/components/ui";
 import { parseApiError } from "@/lib/api/client";
 import { orbitflowRadius, orbitflowSpacing } from "@/theme/tokens";
-import { persistSetupSession } from "../api/auth.api";
 import { useVerifyEmailMutation } from "../hooks/use-auth";
 import {
   type VerifyEmailFormValues,
@@ -66,20 +65,14 @@ export function VerifyEmailForm({ email }: VerifyEmailFormProps) {
 
       setServerError(null);
       try {
-        const res = await verifyMutation.mutateAsync({
+        await verifyMutation.mutateAsync({
           email,
           otp: value.otp,
         });
-        const setupToken = res?.data?.setupToken;
-        if (!setupToken) {
-          setServerError(
-            "Verification setup token missing. Please register again.",
-          );
-          return;
-        }
-        persistSetupSession(email, setupToken);
-        message.success("Email verified! Now create your password.");
-        router.push(`/set-password?email=${encodeURIComponent(email)}`);
+        message.success(
+          "Email verified! Your account is ready. Please sign in.",
+        );
+        router.push("/login");
       } catch (error) {
         setServerError(parseApiError(error).message);
       }

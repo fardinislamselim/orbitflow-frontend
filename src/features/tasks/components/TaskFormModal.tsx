@@ -353,11 +353,12 @@ export function TaskFormModal({
                   }))}
                 />
               ) : (
-                <Input
-                  placeholder="Optional assignee UUID"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(e.target.value)}
+                <Select
+                  allowClear
+                  placeholder="No assignee"
+                  value={field.state.value || undefined}
+                  onChange={(val) => field.handleChange(val ?? "")}
+                  options={[]}
                 />
               )}
             </div>

@@ -81,12 +81,10 @@ export interface VerifyResetOtpPayload {
 export interface VerifyResetOtpResponse {
   email: string;
   verified: boolean;
-  resetToken: string;
 }
 
 export interface ResetPasswordPayload {
   email: string;
-  resetToken: string;
   password: string;
   confirmPassword: string;
 }

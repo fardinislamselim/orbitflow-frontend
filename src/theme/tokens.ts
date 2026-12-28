@@ -142,3 +142,30 @@ export const orbitflowMotion = {
     timingFunction: "cubic-bezier(0.2, 0, 0, 1)",
   },
 } as const;
+
+/**
+ * Theme-reactive CSS variable references matching `:root` and `[data-theme="dark"]`
+ * in `src/app/globals.css`. Prefer this over `orbitflowColors.light` in components.
+ */
+export const orbitflowCssVars = {
+  primary: "var(--of-primary)",
+  onPrimary: "var(--of-on-primary)",
+  primaryHover: "var(--of-primary-hover)",
+  surface: "var(--of-surface)",
+  onSurface: "var(--of-on-surface)",
+  surfaceCard: "var(--of-surface-card)",
+  onSurfaceSecondary: "var(--of-on-surface-secondary)",
+  onSurfaceMuted: "var(--of-on-surface-muted)",
+  border: "var(--of-border)",
+  borderSubtle: "var(--of-border-subtle)",
+  internalContainer: "var(--of-internal-bg)",
+  onInternalContainer: "var(--of-internal-fg)",
+  clientContainer: "var(--of-client-bg)",
+  onClientContainer: "var(--of-client-fg)",
+  clientAltContainer: "var(--of-client-alt-bg)",
+  onClientAltContainer: "var(--of-client-alt-fg)",
+  warningContainer: "var(--of-warning-bg)",
+  onWarningContainer: "var(--of-warning-fg)",
+  errorContainer: "var(--of-error-bg)",
+  onErrorContainer: "var(--of-error-fg)",
+} as const;

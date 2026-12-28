@@ -20,7 +20,7 @@ import { useMemo, useState } from "react";
 import { LoadingSkeleton } from "@/components/ui";
 import { useMe } from "@/features/auth/hooks/use-auth";
 import {
-  orbitflowColors,
+  orbitflowCssVars,
   orbitflowRadius,
   orbitflowSpacing,
   orbitflowTypography,
@@ -45,7 +45,7 @@ import { TaskFormModal } from "./TaskFormModal";
 import { TaskKanbanBoard } from "./TaskKanbanBoard";
 
 const { Title, Text } = Typography;
-const colors = orbitflowColors.light;
+const colors = orbitflowCssVars;
 
 type ViewMode = "board" | "list";
 

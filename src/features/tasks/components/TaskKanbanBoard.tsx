@@ -22,7 +22,7 @@ import { useMyOrganizationsQuery } from "@/features/organizations/hooks/use-orga
 import { isOrgAdminRole } from "@/features/organizations/utils/roles";
 import { selectActiveOrgId, useAppSelector } from "@/store";
 import {
-  orbitflowColors,
+  orbitflowCssVars,
   orbitflowRadius,
   orbitflowSpacing,
 } from "@/theme/tokens";
@@ -46,7 +46,7 @@ import { TaskDetailDrawer } from "./TaskDetailDrawer";
 import { TaskFormModal } from "./TaskFormModal";
 
 const { Text } = Typography;
-const colors = orbitflowColors.light;
+const colors = orbitflowCssVars;
 
 interface TaskKanbanBoardProps {
   projectId?: string;

@@ -24,7 +24,7 @@ import { getStoredOrgId } from "@/features/organizations/api/organizations.api";
 import { useMyOrganizationsQuery } from "@/features/organizations/hooks/use-organizations";
 import { selectActiveOrgId, useAppSelector } from "@/store";
 import {
-  orbitflowColors,
+  orbitflowCssVars,
   orbitflowRadius,
   orbitflowSpacing,
   orbitflowTypography,
@@ -57,7 +57,7 @@ import { TaskCommentsSection } from "./TaskCommentsSection";
 import { TaskDependenciesSection } from "./TaskDependenciesSection";
 
 const { Title, Text, Paragraph } = Typography;
-const colors = orbitflowColors.light;
+const colors = orbitflowCssVars;
 
 interface TaskDetailDrawerProps {
   taskId: string | null;

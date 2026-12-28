@@ -7,7 +7,7 @@ import { getStoredOrgId } from "@/features/organizations/api/organizations.api";
 import { useOrganizationDetailQuery } from "@/features/organizations/hooks/use-organizations";
 import { useProjectDetailQuery } from "@/features/projects/hooks/use-projects";
 import { selectActiveOrgId, useAppSelector } from "@/store";
-import { orbitflowColors, orbitflowSpacing } from "@/theme/tokens";
+import { orbitflowCssVars, orbitflowSpacing } from "@/theme/tokens";
 import { useCreateTask, useUpdateTask } from "../hooks";
 import {
   type CreateTaskFormValues,
@@ -25,7 +25,7 @@ import {
 } from "../types/tasks.types";
 
 const { Text } = Typography;
-const colors = orbitflowColors.light;
+const colors = orbitflowCssVars;
 
 interface TaskFormModalProps {
   open: boolean;

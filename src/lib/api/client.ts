@@ -2,8 +2,13 @@ import type { FetchOptions, FetchResponse } from "ofetch";
 import { FetchError, ofetch } from "ofetch";
 import type { ApiErrorPayload, ApiResponse } from "@/types/api";
 
+// In production (e.g., Vercel), route browser REST calls through the same-origin
+// Next.js rewrite (/api/v1/:path* -> BACKEND_API_URL) so HttpOnly auth cookies
+// are first-party on the frontend domain and readable by src/proxy.ts.
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
+  typeof window !== "undefined" && process.env.NODE_ENV === "production"
+    ? "/api/v1"
+    : (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1");
 
 const ORG_ID_KEY = "orbitflow_organization_id";
 

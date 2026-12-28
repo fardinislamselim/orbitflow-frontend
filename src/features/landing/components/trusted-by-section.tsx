@@ -1,93 +1,69 @@
-import { AppCard } from "@/components/ui";
-import { orbitflowSpacing, orbitflowTypography } from "@/theme/tokens";
+import { orbitflowRadius, orbitflowSpacing } from "@/theme/tokens";
 
-const AUDIENCES = [
-  {
-    title: "Agencies",
-    description:
-      "For teams balancing internal delivery with client communication.",
-  },
-  {
-    title: "Software teams",
-    description:
-      "For project managers, developers, and reviewers working together.",
-  },
-  {
-    title: "Client stakeholders",
-    description: "For people who need a clear view of shared project progress.",
-  },
+const STACK_ITEMS = [
+  "Next.js",
+  "Node.js",
+  "TypeScript",
+  "PostgreSQL + RLS",
+  "Prisma",
+  "Redis",
+  "Socket.io",
+  "Stripe",
+  "LangGraph",
 ] as const;
 
 export function TrustedBySection() {
   return (
     <section
-      id="trusted-by"
-      aria-labelledby="trusted-by-title"
+      aria-label="Engineering architecture stack"
       style={{
+        paddingBlock: orbitflowSpacing.gutterMd,
+        borderTop: "1px solid var(--of-border)",
+        borderBottom: "1px solid var(--of-border)",
         display: "flex",
         flexDirection: "column",
-        gap: orbitflowSpacing.gutterLg,
+        alignItems: "center",
+        gap: 14,
       }}
     >
-      <div style={{ textAlign: "center" }}>
-        <p
-          style={{
-            fontSize: orbitflowTypography.scale.labelSm.fontSize,
-            fontWeight: orbitflowTypography.scale.labelSm.fontWeight,
-            color: "var(--of-primary)",
-            marginBottom: orbitflowSpacing.gutterSm,
-          }}
-        >
-          WHO IT&apos;S FOR
-        </p>
-        <h2
-          id="trusted-by-title"
-          style={{
-            fontSize: orbitflowTypography.scale.headlineLg.fontSize,
-            fontWeight: orbitflowTypography.scale.headlineLg.fontWeight,
-            lineHeight: orbitflowTypography.scale.headlineLg.lineHeight,
-            color: "var(--of-on-surface)",
-          }}
-        >
-          Built for teams delivering work together
-        </h2>
-      </div>
-
-      <div className="of-grid-3">
-        {AUDIENCES.map((audience) => (
-          <AppCard key={audience.title} padding="lg">
-            <h3
-              style={{
-                fontSize: orbitflowTypography.scale.titleMd.fontSize,
-                fontWeight: orbitflowTypography.scale.titleMd.fontWeight,
-                color: "var(--of-on-surface)",
-                marginBottom: orbitflowSpacing.gutterXs,
-              }}
-            >
-              {audience.title}
-            </h3>
-            <p
-              style={{
-                fontSize: orbitflowTypography.scale.bodyMd.fontSize,
-                lineHeight: orbitflowTypography.scale.bodyMd.lineHeight,
-                color: "var(--of-on-surface-secondary)",
-              }}
-            >
-              {audience.description}
-            </p>
-          </AppCard>
-        ))}
-      </div>
-
-      <p
+      <span
         style={{
-          textAlign: "center",
-          fontSize: orbitflowTypography.scale.labelSm.fontSize,
+          fontSize: 11,
+          fontWeight: 600,
+          letterSpacing: "0.08em",
+          textTransform: "uppercase",
           color: "var(--of-on-surface-muted)",
         }}
       >
-        Customer logos and endorsements will be added after team verification.
-      </p>
+        Production-grade multi-tenant architecture
+      </span>
+
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "center",
+          gap: 8,
+        }}
+      >
+        {STACK_ITEMS.map((item) => (
+          <span
+            key={item}
+            style={{
+              padding: "5px 12px",
+              borderRadius: orbitflowRadius.sm,
+              border: "1px solid var(--of-border)",
+              backgroundColor: "var(--of-surface-card)",
+              fontFamily: "var(--font-source-code-pro), monospace",
+              fontSize: 12,
+              fontWeight: 500,
+              color: "var(--of-on-surface-secondary)",
+            }}
+          >
+            {item}
+          </span>
+        ))}
+      </div>
     </section>
   );
 }

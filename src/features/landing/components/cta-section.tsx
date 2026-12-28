@@ -1,70 +1,82 @@
 import Link from "next/link";
-import {
-  orbitflowRadius,
-  orbitflowSpacing,
-  orbitflowTypography,
-} from "@/theme/tokens";
+import { orbitflowRadius, orbitflowTypography } from "@/theme/tokens";
 
 export function CtaSection() {
   return (
     <section
-      aria-label="Get started"
+      aria-labelledby="landing-cta-title"
+      className="of-dot-grid"
       style={{
-        borderTop: "1px solid var(--of-border)",
-        paddingTop: orbitflowSpacing.gutterXl,
-        paddingBottom: orbitflowSpacing.gutterMd,
+        padding: 36,
+        borderRadius: orbitflowRadius.lg,
+        border: "1px solid var(--of-border)",
+        backgroundColor: "var(--of-surface-card)",
         display: "flex",
-        flexDirection: "column",
+        flexWrap: "wrap",
         alignItems: "center",
-        textAlign: "center",
-        gap: orbitflowSpacing.gutterMd,
+        justifyContent: "space-between",
+        gap: 20,
       }}
     >
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          gap: orbitflowSpacing.gutterXs,
-        }}
-      >
+      <div style={{ maxWidth: 560, display: "flex", flexDirection: "column", gap: 8 }}>
         <h2
+          id="landing-cta-title"
           style={{
             fontSize: orbitflowTypography.scale.headlineLg.fontSize,
             fontWeight: orbitflowTypography.scale.headlineLg.fontWeight,
-            lineHeight: orbitflowTypography.scale.headlineLg.lineHeight,
-            letterSpacing: orbitflowTypography.scale.headlineLg.letterSpacing,
+            letterSpacing: "-0.02em",
             color: "var(--of-on-surface)",
           }}
         >
-          Ready to calm client delivery?
+          Ready to separate internal sprints from client approvals?
         </h2>
         <p
           style={{
-            fontSize: orbitflowTypography.scale.bodyMd.fontSize,
-            color: "var(--of-on-surface-muted)",
+            fontSize: 14,
+            lineHeight: "21px",
+            color: "var(--of-on-surface-secondary)",
           }}
         >
-          Bring your team and client work into a more organized flow.
+          Create your organization in seconds with Free tier quotas, or explore
+          Pro for full team capacity and weekly AI progress reports.
         </p>
       </div>
 
-      <Link
-        href="/register"
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "8px 16px",
-          borderRadius: orbitflowRadius.sm,
-          backgroundColor: "var(--of-primary)",
-          color: "var(--of-on-primary)",
-          fontSize: orbitflowTypography.scale.bodyMdMedium.fontSize,
-          fontWeight: orbitflowTypography.scale.bodyMdMedium.fontWeight,
-        }}
-      >
-        Get Started
-      </Link>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+        <Link
+          href="/register"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "10px 18px",
+            borderRadius: orbitflowRadius.sm,
+            backgroundColor: "var(--of-primary)",
+            color: "var(--of-on-primary)",
+            fontSize: 14,
+            fontWeight: 600,
+          }}
+        >
+          Start Free
+        </Link>
+        <Link
+          href="/login"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "10px 18px",
+            borderRadius: orbitflowRadius.sm,
+            border: "1px solid var(--of-border)",
+            backgroundColor: "var(--of-surface)",
+            color: "var(--of-on-surface)",
+            fontSize: 14,
+            fontWeight: 500,
+          }}
+        >
+          Log In
+        </Link>
+      </div>
     </section>
   );
 }

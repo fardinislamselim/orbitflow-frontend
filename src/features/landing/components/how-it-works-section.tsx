@@ -1,90 +1,151 @@
-import { AppCard } from "@/components/ui";
-import { orbitflowSpacing, orbitflowTypography } from "@/theme/tokens";
+import {
+  orbitflowRadius,
+  orbitflowSpacing,
+  orbitflowTypography,
+} from "@/theme/tokens";
 
-const STEPS = [
+const WORKFLOW_STEPS = [
   {
-    number: "01",
-    title: "Create your organization",
-    description: "Set up your team and its workspaces.",
+    step: "01",
+    title: "Create Workspace & Invite Team",
+    description:
+      "Provision an organization, separate internal and client workspaces, and assign granular RBAC roles.",
+    previewLabel: "Org: OrbitFlow Studio · 9 active seats",
+    previewTag: "INVITE_ACCEPTED",
   },
   {
-    number: "02",
-    title: "Invite collaborators",
-    description: "Bring team members and clients into the right spaces.",
+    step: "02",
+    title: "Plan Projects & Track Work",
+    description:
+      "Decompose briefs into tasks, run sprints on Kanban or Gantt timelines, and log billable hours.",
+    previewLabel: "Sprint 14 · 10 tasks · 14.5h logged",
+    previewTag: "IN_PROGRESS",
   },
   {
-    number: "03",
-    title: "Plan projects and tasks",
-    description: "Organize work and follow progress on the board.",
-  },
-  {
-    number: "04",
-    title: "Share deliverables",
-    description: "Send work for client review and capture feedback.",
+    step: "03",
+    title: "Share Approved Reports & Bill Clients",
+    description:
+      "Review AI-drafted weekly summaries, collect deliverable approvals, and manage Pro billing via Stripe.",
+    previewLabel: "Weekly Report #12 · Client Notified",
+    previewTag: "SENT",
   },
 ] as const;
 
 export function HowItWorksSection() {
   return (
-    <section aria-labelledby="how-it-works-title">
-      <h2
-        id="how-it-works-title"
+    <section id="how-it-works" aria-labelledby="landing-how-title">
+      <div
         style={{
-          textAlign: "center",
-          fontSize: orbitflowTypography.scale.headlineLg.fontSize,
-          fontWeight: orbitflowTypography.scale.headlineLg.fontWeight,
-          color: "var(--of-on-surface)",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "flex-start",
+          gap: 8,
           marginBottom: orbitflowSpacing.gutterLg,
         }}
       >
-        How OrbitFlow Works
-      </h2>
+        <span
+          style={{
+            fontSize: 11,
+            fontWeight: 600,
+            letterSpacing: "0.08em",
+            textTransform: "uppercase",
+            color: "var(--of-primary)",
+          }}
+        >
+          Workflow
+        </span>
+        <h2
+          id="landing-how-title"
+          style={{
+            fontSize: orbitflowTypography.scale.headlineLg.fontSize,
+            fontWeight: orbitflowTypography.scale.headlineLg.fontWeight,
+            letterSpacing: "-0.02em",
+            color: "var(--of-on-surface)",
+          }}
+        >
+          From client brief to signed-off delivery in three steps
+        </h2>
+      </div>
 
-      <ol className="of-grid-2" style={{ listStyle: "none" }}>
-        {STEPS.map((step) => (
-          <li key={step.number}>
-            <AppCard
-              padding="lg"
-              style={{
-                height: "100%",
-                display: "flex",
-                flexDirection: "column",
-                gap: orbitflowSpacing.gutterSm,
-              }}
-            >
+      <div className="of-grid-3">
+        {WORKFLOW_STEPS.map((item) => (
+          <div
+            key={item.step}
+            style={{
+              padding: 20,
+              borderRadius: orbitflowRadius.lg,
+              border: "1px solid var(--of-border)",
+              backgroundColor: "var(--of-surface-card)",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              gap: 16,
+            }}
+          >
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <span
-                aria-hidden="true"
                 style={{
-                  color: "var(--of-primary)",
                   fontFamily: "var(--font-source-code-pro), monospace",
-                  fontSize: orbitflowTypography.scale.labelMono.fontSize,
-                  fontWeight: orbitflowTypography.scale.labelMono.fontWeight,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: "var(--of-primary)",
                 }}
               >
-                STEP {step.number}
+                STEP {item.step}
               </span>
               <h3
                 style={{
-                  fontSize: orbitflowTypography.scale.titleMd.fontSize,
-                  fontWeight: orbitflowTypography.scale.titleMd.fontWeight,
+                  fontSize: 16,
+                  fontWeight: 600,
                   color: "var(--of-on-surface)",
                 }}
               >
-                {step.title}
+                {item.title}
               </h3>
               <p
                 style={{
-                  fontSize: orbitflowTypography.scale.bodyMd.fontSize,
-                  lineHeight: orbitflowTypography.scale.bodyMd.lineHeight,
+                  fontSize: 14,
+                  lineHeight: "20px",
                   color: "var(--of-on-surface-secondary)",
                 }}
               >
-                {step.description}
+                {item.description}
               </p>
-            </AppCard>
-          </li>
+            </div>
+
+            <div
+              style={{
+                padding: "10px 12px",
+                borderRadius: orbitflowRadius.sm,
+                border: "1px solid var(--of-border)",
+                backgroundColor: "var(--of-surface)",
+                display: "flex",
+                flexDirection: "column",
+                gap: 4,
+              }}
+            >
+              <span
+                style={{
+                  fontSize: 10,
+                  fontWeight: 600,
+                  fontFamily: "var(--font-source-code-pro), monospace",
+                  color: "var(--of-primary)",
+                }}
+              >
+                {item.previewTag}
+              </span>
+              <span
+                style={{
+                  fontSize: 12,
+                  color: "var(--of-on-surface-secondary)",
+                }}
+              >
+                {item.previewLabel}
+              </span>
+            </div>
+          </div>
         ))}
-      </ol>
+      </div>
     </section>
   );
 }

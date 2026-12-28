@@ -2,16 +2,13 @@ import type { Metadata } from "next";
 import { PublicFooter } from "@/components/layout/public-footer";
 import { PublicNavbar } from "@/components/layout/public-navbar";
 import { SectionContainer } from "@/components/ui";
-import { CollaborationSection } from "@/features/landing/components/collaboration-section";
+import { BuiltByTeamSection } from "@/features/landing/components/built-by-team-section";
 import { CtaSection } from "@/features/landing/components/cta-section";
-import { FaqSection } from "@/features/landing/components/faq-section";
 import { FeaturesSection } from "@/features/landing/components/features-section";
 import { HeroSection } from "@/features/landing/components/hero-section";
 import { HowItWorksSection } from "@/features/landing/components/how-it-works-section";
 import { PricingSection } from "@/features/landing/components/pricing-section";
-import { ProblemSolutionSection } from "@/features/landing/components/problem-solution-section";
-import { TestimonialsSection } from "@/features/landing/components/testimonials-section";
-import { TrustSecuritySection } from "@/features/landing/components/trust-security-section";
+import { RoleShowcaseSection } from "@/features/landing/components/role-showcase-section.client";
 import { TrustedBySection } from "@/features/landing/components/trusted-by-section";
 import { orbitflowSpacing } from "@/theme/tokens";
 
@@ -43,23 +40,16 @@ export default function HomePage() {
           style={{
             display: "flex",
             flexDirection: "column",
-            gap: orbitflowSpacing.gutterXl,
+            gap: 48,
           }}
         >
           <HeroSection />
-
           <TrustedBySection />
-
-          <ProblemSolutionSection />
-
           <FeaturesSection />
           <HowItWorksSection />
-          <CollaborationSection />
-          <TrustSecuritySection />
+          <RoleShowcaseSection />
           <PricingSection />
-          <TestimonialsSection />
-          <FaqSection />
-
+          <BuiltByTeamSection />
           <CtaSection />
         </SectionContainer>
       </main>
